@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>零号档案 - 魅影剧院</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff}
+.screen{display:none;width:100%;height:100%;flex-direction:column}
+.screen.active{display:flex}
+#titleScreen{justify-content:center;align-items:center;text-align:center}
+#titleScreen h1{font-size:36px;color:#00ffff;text-shadow:0 0 20px rgba(0,255,255,0.8)}
+#titleScreen p{margin:20px 0;color:rgba(255,255,255,0.6);max-width:600px}
+#titleScreen button{padding:15px 40px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;font-size:16px;cursor:pointer;margin-top:30px}
+#titleScreen button:hover{background:rgba(0,255,255,0.1);box-shadow:0 0 20px rgba(0,255,255,0.3)}
+#mapScreen{padding:20px}
+#mapHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#mapTitle{font-size:24px;color:#00ffff}
+#mapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.map-cell{border:1px solid rgba(0,255,255,0.3);padding:15px;border-radius:8px;cursor:pointer;text-align:center;background:rgba(0,255,255,0.03)}
+.map-cell:hover{border-color:#00ffff;background:rgba(0,255,255,0.08)}
+.map-cell-icon{font-size:30px;margin-bottom:8px}
+.map-cell-name{font-size:14px;color:#00ffff}
+.map-cell-desc{font-size:11px;color:rgba(255,255,255,0.4);margin-top:5px}
+#storyScreen{padding:20px;flex-direction:column}
+#storyHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#locationName{font-size:20px;color:#00ffff}
+#speakerName{font-size:12px;color:rgba(255,255,255,0.6)}
+#dialogueBox{flex:1;border:1px solid rgba(0,255,255,0.2);padding:20px;background:rgba(0,0,0,0.5);border-radius:8px;overflow-y:auto}
+#dialogueText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.9)}
+.cursor{display:inline-block;width:8px;height:20px;background:#00ffff;animation:blink 1s infinite}
+@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
+#choicesWrap{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.choice{padding:12px 20px;background:none;border:1px solid rgba(0,255,255,0.5);color:#00ffff;font-family:inherit;font-size:14px;cursor:pointer;text-align:left}
+.choice:hover{background:rgba(0,255,255,0.1)}
+.choice.done{opacity:0.5}
+.choice.return{border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.6)}
+#investigateScreen{padding:20px}
+#board{position:relative;width:100%;height:400px;border:1px solid rgba(0,255,255,0.2);border-radius:8px;background:rgba(0,0,0,0.3)}
+.node{position:absolute;padding:8px 15px;border-radius:4px;font-size:12px;cursor:pointer}
+.node.clue{background:rgba(0,255,255,0.2);border:1px solid #00ffff;color:#00ffff}
+.node.suspect{background:rgba(255,0,255,0.2);border:1px solid #ff00ff;color:#ff00ff}
+.node.suspect:hover{background:rgba(255,0,255,0.3)}
+.node.selected{box-shadow:0 0 15px rgba(255,0,255,0.5)}
+#confirmBtn{margin-top:20px;padding:12px 40px;background:none;border:1px solid #ff00ff;color:#ff00ff;font-family:inherit;cursor:pointer}
+#confirmBtn:hover:not(:disabled){background:rgba(255,0,255,0.1);box-shadow:0 0 15px rgba(255,0,255,0.3)}
+#confirmBtn:disabled{opacity:0.3;cursor:not-allowed}
+#endingScreen{justify-content:center;align-items:center;text-align:center;padding:40px}
+.end-label{font-size:32px;margin-bottom:20px}
+.end-label.good{color:#00ff00}
+.end-label.bad{color:#ff0000}
+.end-label.normal{color:#ffff00}
+#endText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.8);max-width:600px}
+#endBtn{margin-top:30px;padding:12px 30px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;cursor:pointer}
+#tools{position:fixed;bottom:20px;right:20px;display:flex;gap:10px}
+.toolBtn{width:50px;height:50px;border:1px solid rgba(0,255,255,0.5);background:rgba(0,0,0,0.7);color:#00ffff;font-size:20px;cursor:pointer;border-radius:50%}
+.toolBtn:hover{background:rgba(0,255,255,0.1)}
+#notebookModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;padding:40px}
+#notebookModal.active{display:flex}
+#notebook{width:100%;max-width:600px;border:1px solid #00ffff;background:#0a0a0f;padding:20px;border-radius:8px}
+#notebook h3{color:#00ffff;margin-bottom:15px}
+#clueList{max-height:400px;overflow-y:auto}
+.clue-card{border:1px solid rgba(0,255,255,0.2);padding:12px;margin-bottom:10px;border-radius:4px}
+.clue-card h4{color:#00ffff;font-size:14px;margin-bottom:5px}
+.clue-card p{color:rgba(255,255,255,0.7);font-size:12px;line-height:1.5}
+.empty-note{color:rgba(255,255,255,0.4);font-size:14px;text-align:center;padding:40px}
+#closeNote{margin-top:20px;padding:8px 20px;border:1px solid rgba(255,255,255,0.3);background:none;color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer}
+#backBtn{position:absolute;top:20px;left:20px;padding:8px 16px;background:none;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;font-size:12px}
+#backBtn:hover{color:#fff;border-color:#fff}
+</style>
+</head>
+<body>
+<button id="backBtn" onclick="location.href='main.html'">返回主菜单</button>
+
+<div id="titleScreen" class="screen active">
+  <h1>魅影剧院</h1>
+  <p>你收到一张神秘的邀请函，邀请你观看一场"永不落幕的演出"。当你来到这座废弃的剧院时，发现舞台上正在上演七十年前的那场演出——但观众席上只有你一个人。</p>
+  <button onclick="startGame()">开始调查</button>
+</div>
+
+<div id="mapScreen" class="screen">
+  <div id="mapHeader">
+    <div id="mapTitle">魅影剧院</div>
+    <div style="color:rgba(255,255,255,0.6);font-size:12px">线索: <span id="clueCount">0</span></div>
+  </div>
+  <div id="mapGrid"></div>
+</div>
+
+<div id="storyScreen" class="screen">
+  <div id="storyHeader">
+    <div><div id="locationName"></div><div id="speakerName"></div></div>
+    <button class="toolBtn" onclick="openNotebook()">📒</button>
+  </div>
+  <div id="dialogueBox"><div id="dialogueText"></div></div>
+  <div id="choicesWrap"></div>
+</div>
+
+<div id="investigateScreen" class="screen">
+  <h2 style="color:#00ffff;margin-bottom:20px">线索分析板</h2>
+  <div id="board"></div>
+  <button id="confirmBtn" disabled onclick="confirmAccusation()">确认嫌疑人</button>
+</div>
+
+<div id="endingScreen" class="screen">
+  <div id="endLabel"></div>
+  <div id="endText"></div>
+  <button id="endBtn" onclick="restartGame()">重新开始</button>
+</div>
+
+<div id="notebookModal">
+  <div id="notebook">
+    <h3>调查笔记</h3>
+    <div id="clueList"></div>
+    <button id="closeNote" onclick="closeNotebook()">关闭</button>
+  </div>
+</div>
+
+<div id="tools">
+  <button class="toolBtn" onclick="goTo('map')">🗺️</button>
+  <button class="toolBtn" onclick="goTo('investigate')">🔍</button>
+  <button class="toolBtn" onclick="openNotebook()">📒</button>
+</div>
+
+<script>
+const CASE_DATA={
+  locations:{
+    stage:{name:'舞台',speaker:'女演员',icon:'🎭'},
+    audience:{name:'观众席',speaker:'空',icon:'💺'},
+    booth:{name:'放映室',speaker:'放映员',icon:'📽️'},
+    roof2:{name:'屋顶',speaker:'???',icon:'🌙'}
+  },
+  clues:{
+    program:{title:'节目单',text:'一份1947年的节目单，上面写着《午夜天鹅》。主演是一位名叫林梦的女演员。'},
+    diary3:{title:'女演员日记',text:'"今晚是最后一场演出。导演说，如果我演得好，他会让我永远留在舞台上。但我觉得……他的意思不是夸奖。"'},
+    letter2:{title:'情书',text:'一封未寄出的情书："亲爱的梦，今晚演出结束后，我在屋顶等你。我们一起离开这里。——阿明"'},
+    director2:{title:'导演的日记',text:'"她是完美的。我不能让她离开。我要让她永远为我演出，永远。我找到了一种方法……"'},
+    actress:{title:'女演员的秘密',text:'调查发现，林梦在1947年那场演出后神秘失踪。有人说她死了，有人说她还活着。'},
+    ticket:{title:'神秘门票',text:'你收到的邀请函，背面写着："第七十位观众。欢迎来到永不落幕的演出。"'},
+    photo5:{title:'演出照片',text:'一张演出时的照片，照片里的女演员很美，但她的眼睛里没有神采，像是一个提线木偶。'},
+    ritual2:{title:'仪式记录',text:'一份古老的仪式记录，描述了如何将一个人的灵魂困在某个地方，让他永远重复同样的动作。'}
+  },
+  suspects:[
+    {id:'actress5',label:'林梦',desc:'1947年那场演出的主演'},
+    {id:'director5',label:'导演',desc:'神秘的导演，没有人见过他的真面目'},
+    {id:'aming',label:'阿明',desc:'女演员的恋人，在演出当晚失踪'},
+    {id:'theater',label:'剧院本身',desc:'传说这座剧院有自己的意识'}
+  ],
+  endings:{
+    actress5:{label:'结局：被困的灵魂',cls:'normal',text:'林梦的灵魂一直被困在舞台上。导演用仪式将她的灵魂困在了这里，让她永远重复那场演出。她不是凶手，只是一个受害者。'},
+    director5:{label:'结局：真相大白',cls:'good',text:'导演是真凶。他用黑暗仪式将林梦的灵魂困在了舞台上，让她永远为他演出。他自己也因为仪式的反噬，变成了剧院的一部分。当你揭露真相时，林梦的灵魂终于得到了解脱。'},
+    aming:{label:'结局：迟到的救赎',cls:'bad',text:'阿明在演出当晚试图救林梦，但被导演杀死了。他的灵魂一直守护在屋顶，等待有人来揭露真相。你选择了他，但他不是凶手。'},
+    theater:{label:'结局：永远的观众',cls:'bad',text:'你选择了剧院本身，但那只是导演制造的幻象。当你意识到真相时，已经太晚了——你成为了第七十位被困在剧院里的观众，永远观看那场永不落幕的演出。'}
+  },
+  dialogue:{
+    stage:{
+      intro:{speaker:'女演员',text:'舞台上的幕布缓缓拉开。一个穿着白色礼服的女演员站在舞台中央，她很美，但眼神空洞。"欢迎来到我的演出。"',choices:[{label:'观看演出',key:'program',next:'watch'}, {label:'与女演员对话',key:'diary3',next:'talk'}, {label:'离开',key:'return',next:'return'}]},
+      watch:{speaker:'你',text:'演出开始了。女演员的表演很精彩，但你注意到她的动作像是被控制的。她的眼睛一直盯着观众席，仿佛在寻找什么人。',clue:'program',choices:[{label:'继续观看',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      talk:{speaker:'女演员',text:'"你能看到我？"她的眼中闪过一丝惊讶。"七十年了……终于有人能看到我了。"她递给你一本日记。',clue:'diary3',choices:[{label:'继续对话',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    audience:{
+      intro:{speaker:'空',text:'观众席上空无一人，但有一把椅子上放着一张照片。照片里是一个年轻男子，背面写着："阿明，1947年。"',choices:[{label:'查看照片',key:'photo5',next:'check_photo'}, {label:'检查其他座位',key:'ticket',next:'check_seats'}, {label:'离开',key:'return',next:'return'}]},
+      check_photo:{speaker:'你',text:'照片里的男子很英俊，他的眼神中充满了爱意。旁边还有一行小字："今晚演出结束后，我在屋顶等你。"',clue:'photo5',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      check_seats:{speaker:'你',text:'每个座位上都有一张小卡片，上面写着不同的名字和日期。最后一张卡片上写着你的名字和今天的日期："第七十位观众。"',clue:'ticket',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    booth:{
+      intro:{speaker:'放映员',text:'放映室里有一台老旧的放映机，正在播放一部无声电影。画面上是1947年的那场演出，但画面扭曲，像是有人在干扰。',choices:[{label:'查看放映机',key:'director2',next:'projector'}, {label:'查看胶片',key:'ritual2',next:'film'}, {label:'离开',key:'return',next:'return'}]},
+      projector:{speaker:'放映员',text:'这台放映机？它一直在播放那场演出。导演说，只要放映机不停，女演员的灵魂就不会消失。但我知道，那不是真的。她的灵魂已经快要消失了。',clue:'director2',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      film:{speaker:'放映员',text:'胶片上有一些奇怪的符号，像是某种仪式用的。导演在胶片上施了魔法，让这场演出永远循环播放。女演员被困在这个循环里，永远无法逃脱。',clue:'ritual2',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    roof2:{
+      intro:{speaker:'???',text:'剧院屋顶上，你看到一个男人站在栏杆边。他穿着黑色的西装，戴着一个面具。"你来了，"他转过身，"我等这一刻很久了。"',choices:[{label:'问他是谁',key:'letter2',next:'identity'}, {label:'问他关于女演员',key:'actress',next:'actress_talk'}, {label:'离开',key:'return',next:'return'}]},
+      identity:{speaker:'???',text:'我是谁？我是这家剧院的守护者。或者说，我是这家剧院本身。我在这里已经七十年了，久到记不清自己的名字。但我记得她……那个女演员。',clue:'letter2',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      actress_talk:{speaker:'???',text:'她？她是我见过最完美的演员。我只是想让她永远留在我身边……永远为我演出。但我没想到，这会让她如此痛苦。也许……是时候放手了。',clue:'actress',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    }
+  }
+};
+
+let collected=new Set(),staticLevel=0,selectedSuspect=null,currentLocation='',currentSpeaker='',typing=null;
+
+function startGame(){
+  collected=new Set();staticLevel=0;selectedSuspect=null;
+  document.getElementById('clueCount').textContent='0';
+  renderMap();goTo('map');
+}
+function goTo(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(screen+'Screen').classList.add('active');
+  if(screen==='investigate') renderBoard();
+}
+function renderMap(){
+  const grid=document.getElementById('mapGrid');grid.innerHTML='';
+  Object.keys(CASE_DATA.locations).forEach(key=>{
+    const loc=CASE_DATA.locations[key];
+    const div=document.createElement('div');
+    div.className='map-cell';
+    div.innerHTML=`<div class="map-cell-icon">${loc.icon}</div><div class="map-cell-name">${loc.name}</div><div class="map-cell-desc">${loc.speaker}</div>`;
+    div.onclick=()=>enterLocation(key);
+    grid.appendChild(div);
+  });
+}
+function enterLocation(id){
+  currentLocation=id;
+  const loc=CASE_DATA.locations[id];
+  document.getElementById('locationName').textContent=loc.name;
+  document.getElementById('speakerName').textContent=loc.speaker;
+  goTo('story');renderNode('intro');
+}
+function renderNode(key){
+  const node=CASE_DATA.dialogue[currentLocation][key];
+  if(!node||node.next==='return'){goTo('map');return}
+  clearInterval(typing);document.getElementById('dialogueText').innerHTML='';
+  typeText(node.text,()=>renderChoices(key));
+  if(node.clue){collected.add(node.clue);document.getElementById('clueCount').textContent=collected.size}
+}
+function typeText(text,cb){
+  const el=document.getElementById('dialogueText');let i=0;
+  el.innerHTML='<span id="typed"></span><span class="cursor"></span>';
+  const typedEl=document.getElementById('typed');
+  typing=setInterval(()=>{typedEl.textContent+=text[i];i++;if(i>=text.length){clearInterval(typing);if(cb)cb()}},22);
+}
+function renderChoices(key){
+  const wrap=document.getElementById('choicesWrap');wrap.innerHTML='';
+  const node=CASE_DATA.dialogue[currentLocation][key];
+  if(!node.choices){
+    const b=document.createElement('button');b.className='choice return';b.textContent='返回地图';b.onclick=()=>goTo('map');wrap.appendChild(b);return;
+  }
+  node.choices.forEach(c=>{
+    const b=document.createElement('button');
+    if(c.key==='return'){b.className='choice return';b.textContent=c.label;b.onclick=()=>goTo('map')}
+    else if(c.key==='continue'){b.className='choice';b.textContent=c.label;b.onclick=()=>renderNode('intro')}
+    else{
+      const done=collected.has(c.key);
+      b.className='choice'+(done?' done':'');b.textContent=c.label;
+      b.onclick=()=>{if(!done)renderNode(c.next)};
+    }
+    wrap.appendChild(b);
+  });
+}
+function openNotebook(){
+  const list=document.getElementById('clueList');
+  if(collected.size===0){list.innerHTML='<div class="empty-note">尚未记录任何线索……</div>'}
+  else{
+    list.innerHTML='';
+    collected.forEach(k=>{
+      const c=CASE_DATA.clues[k];
+      if(c){list.innerHTML+=`<div class="clue-card"><h4>${c.title}</h4><p>${c.text}</p></div>`}
+    });
+  }
+  document.getElementById('notebookModal').classList.add('active');
+}
+function closeNotebook(){document.getElementById('notebookModal').classList.remove('active')}
+function renderBoard(){
+  const board=document.getElementById('board');document.querySelectorAll('.node').forEach(n=>n.remove());
+  const CLUE_POS=[{x:'12%',y:'15%'},{x:'82%',y:'15%'},{x:'12%',y:'78%'},{x:'82%',y:'78%'},{x:'8%',y:'50%'},{x:'88%',y:'50%'},{x:'48%',y:'85%'}];
+  const SUSPECT_POS=[{x:'3%',y:'35%'},{x:'90%',y:'35%'},{x:'45%',y:'8%'},{x:'45%',y:'75%'}];
+  Array.from(collected).forEach((k,i)=>{
+    const c=CASE_DATA.clues[k];if(c){
+      const div=document.createElement('div');div.className='node clue';
+      div.style.left=CLUE_POS[i%CLUE_POS.length].x;div.style.top=CLUE_POS[i%CLUE_POS.length].y;
+      div.textContent=c.title;board.appendChild(div);
+    }
+  });
+  CASE_DATA.suspects.forEach((s,i)=>{
+    const div=document.createElement('div');div.className='node suspect';
+    div.style.left=SUSPECT_POS[i].x;div.style.top=SUSPECT_POS[i].y;
+    div.textContent=s.label;div.onclick=()=>selectSuspect(s.id,div);board.appendChild(div);
+  });
+}
+function selectSuspect(id,el){
+  document.querySelectorAll('.node.suspect').forEach(n=>n.classList.remove('selected'));
+  el.classList.add('selected');selectedSuspect=id;
+  document.getElementById('confirmBtn').disabled=false;
+}
+function confirmAccusation(){
+  const e=CASE_DATA.endings[selectedSuspect];
+  if(e){document.getElementById('endLabel').textContent=e.label;document.getElementById('endLabel').className='end-label '+e.cls;document.getElementById('endText').textContent=e.text;goTo('ending')}
+}
+function restartGame(){location.href='case05.html'}
+</script>
+</body>
+</html>

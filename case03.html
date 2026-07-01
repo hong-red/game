@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>零号档案 - 书页迷局</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff}
+.screen{display:none;width:100%;height:100%;flex-direction:column}
+.screen.active{display:flex}
+#titleScreen{justify-content:center;align-items:center;text-align:center}
+#titleScreen h1{font-size:36px;color:#00ffff;text-shadow:0 0 20px rgba(0,255,255,0.8)}
+#titleScreen p{margin:20px 0;color:rgba(255,255,255,0.6);max-width:600px}
+#titleScreen button{padding:15px 40px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;font-size:16px;cursor:pointer;margin-top:30px}
+#titleScreen button:hover{background:rgba(0,255,255,0.1);box-shadow:0 0 20px rgba(0,255,255,0.3)}
+#mapScreen{padding:20px}
+#mapHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#mapTitle{font-size:24px;color:#00ffff}
+#mapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.map-cell{border:1px solid rgba(0,255,255,0.3);padding:15px;border-radius:8px;cursor:pointer;text-align:center;background:rgba(0,255,255,0.03)}
+.map-cell:hover{border-color:#00ffff;background:rgba(0,255,255,0.08)}
+.map-cell-icon{font-size:30px;margin-bottom:8px}
+.map-cell-name{font-size:14px;color:#00ffff}
+.map-cell-desc{font-size:11px;color:rgba(255,255,255,0.4);margin-top:5px}
+#storyScreen{padding:20px;flex-direction:column}
+#storyHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#locationName{font-size:20px;color:#00ffff}
+#speakerName{font-size:12px;color:rgba(255,255,255,0.6)}
+#dialogueBox{flex:1;border:1px solid rgba(0,255,255,0.2);padding:20px;background:rgba(0,0,0,0.5);border-radius:8px;overflow-y:auto}
+#dialogueText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.9)}
+.cursor{display:inline-block;width:8px;height:20px;background:#00ffff;animation:blink 1s infinite}
+@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
+#choicesWrap{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.choice{padding:12px 20px;background:none;border:1px solid rgba(0,255,255,0.5);color:#00ffff;font-family:inherit;font-size:14px;cursor:pointer;text-align:left}
+.choice:hover{background:rgba(0,255,255,0.1)}
+.choice.done{opacity:0.5}
+.choice.return{border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.6)}
+#investigateScreen{padding:20px}
+#board{position:relative;width:100%;height:400px;border:1px solid rgba(0,255,255,0.2);border-radius:8px;background:rgba(0,0,0,0.3)}
+.node{position:absolute;padding:8px 15px;border-radius:4px;font-size:12px;cursor:pointer}
+.node.clue{background:rgba(0,255,255,0.2);border:1px solid #00ffff;color:#00ffff}
+.node.suspect{background:rgba(255,0,255,0.2);border:1px solid #ff00ff;color:#ff00ff}
+.node.suspect:hover{background:rgba(255,0,255,0.3)}
+.node.selected{box-shadow:0 0 15px rgba(255,0,255,0.5)}
+#confirmBtn{margin-top:20px;padding:12px 40px;background:none;border:1px solid #ff00ff;color:#ff00ff;font-family:inherit;cursor:pointer}
+#confirmBtn:hover:not(:disabled){background:rgba(255,0,255,0.1);box-shadow:0 0 15px rgba(255,0,255,0.3)}
+#confirmBtn:disabled{opacity:0.3;cursor:not-allowed}
+#endingScreen{justify-content:center;align-items:center;text-align:center;padding:40px}
+.end-label{font-size:32px;margin-bottom:20px}
+.end-label.good{color:#00ff00}
+.end-label.bad{color:#ff0000}
+.end-label.normal{color:#ffff00}
+#endText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.8);max-width:600px}
+#endBtn{margin-top:30px;padding:12px 30px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;cursor:pointer}
+#tools{position:fixed;bottom:20px;right:20px;display:flex;gap:10px}
+.toolBtn{width:50px;height:50px;border:1px solid rgba(0,255,255,0.5);background:rgba(0,0,0,0.7);color:#00ffff;font-size:20px;cursor:pointer;border-radius:50%}
+.toolBtn:hover{background:rgba(0,255,255,0.1)}
+#notebookModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;padding:40px}
+#notebookModal.active{display:flex}
+#notebook{width:100%;max-width:600px;border:1px solid #00ffff;background:#0a0a0f;padding:20px;border-radius:8px}
+#notebook h3{color:#00ffff;margin-bottom:15px}
+#clueList{max-height:400px;overflow-y:auto}
+.clue-card{border:1px solid rgba(0,255,255,0.2);padding:12px;margin-bottom:10px;border-radius:4px}
+.clue-card h4{color:#00ffff;font-size:14px;margin-bottom:5px}
+.clue-card p{color:rgba(255,255,255,0.7);font-size:12px;line-height:1.5}
+.empty-note{color:rgba(255,255,255,0.4);font-size:14px;text-align:center;padding:40px}
+#closeNote{margin-top:20px;padding:8px 20px;border:1px solid rgba(255,255,255,0.3);background:none;color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer}
+#backBtn{position:absolute;top:20px;left:20px;padding:8px 16px;background:none;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;font-size:12px}
+#backBtn:hover{color:#fff;border-color:#fff}
+</style>
+</head>
+<body>
+<button id="backBtn" onclick="location.href='main.html'">返回主菜单</button>
+
+<div id="titleScreen" class="screen active">
+  <h1>书页迷局</h1>
+  <p>市立图书馆发生了一起离奇命案。死者是一名图书管理员，被发现死在密室中，身边散落着许多古书。更奇怪的是，他手里紧握着一张纸条，上面写着："书中自有杀人刀。"</p>
+  <button onclick="startGame()">开始调查</button>
+</div>
+
+<div id="mapScreen" class="screen">
+  <div id="mapHeader">
+    <div id="mapTitle">市立图书馆</div>
+    <div style="color:rgba(255,255,255,0.6);font-size:12px">线索: <span id="clueCount">0</span></div>
+  </div>
+  <div id="mapGrid"></div>
+</div>
+
+<div id="storyScreen" class="screen">
+  <div id="storyHeader">
+    <div><div id="locationName"></div><div id="speakerName"></div></div>
+    <button class="toolBtn" onclick="openNotebook()">📒</button>
+  </div>
+  <div id="dialogueBox"><div id="dialogueText"></div></div>
+  <div id="choicesWrap"></div>
+</div>
+
+<div id="investigateScreen" class="screen">
+  <h2 style="color:#00ffff;margin-bottom:20px">线索分析板</h2>
+  <div id="board"></div>
+  <button id="confirmBtn" disabled onclick="confirmAccusation()">确认嫌疑人</button>
+</div>
+
+<div id="endingScreen" class="screen">
+  <div id="endLabel"></div>
+  <div id="endText"></div>
+  <button id="endBtn" onclick="restartGame()">重新开始</button>
+</div>
+
+<div id="notebookModal">
+  <div id="notebook">
+    <h3>调查笔记</h3>
+    <div id="clueList"></div>
+    <button id="closeNote" onclick="closeNotebook()">关闭</button>
+  </div>
+</div>
+
+<div id="tools">
+  <button class="toolBtn" onclick="goTo('map')">🗺️</button>
+  <button class="toolBtn" onclick="goTo('investigate')">🔍</button>
+  <button class="toolBtn" onclick="openNotebook()">📒</button>
+</div>
+
+<script>
+const CASE_DATA={
+  locations:{
+    reading:{name:'阅览室',speaker:'读者',icon:'📖'},
+    stacks:{name:'书库',speaker:'???',icon:'📚'},
+    office:{name:'办公室',speaker:'馆长',icon:'🏢'},
+    basement3:{name:'地下书库',speaker:'黑暗',icon:'🔮'}
+  },
+  clues:{
+    note3:{title:'死亡纸条',text:'死者手中紧握的纸条："书中自有杀人刀。这句话是真的。"'},
+    book1:{title:'毒理学古籍',text:'一本18世纪的毒理学著作，书页上有被翻动的痕迹。其中一页标记着一种罕见的植物毒素。'},
+    log:{title:'借阅记录',text:'死者生前最后借阅的书籍清单。大部分是古籍和神秘学相关的书。'},
+    will:{title:'遗书',text:'死者留下的遗书："我发现了一个秘密。有人在用书籍传播诅咒。如果我死了，那一定是他干的。"'},
+    symbol:{title:'神秘符号',text:'书库墙壁上刻着奇怪的符号，像是某种仪式用的。'},
+    photo3:{title:'合影',text:'一张老照片，照片中有死者和另外三个人。背面写着："我们发现了真相，但真相太可怕了。"'},
+    letter3:{title:'威胁信',text:'一封匿名信："停止你的调查，否则下一个就是你。"信的边缘有淡淡的花香。'},
+    flower:{title:'枯萎的花',text:'地下书库角落里有一盆枯萎的花。经鉴定，这是一种有毒植物，其毒素与死者体内发现的一致。'}
+  },
+  suspects:[
+    {id:'director',label:'馆长',desc:'图书馆馆长，对古籍有深入研究'},
+    {id:'librarian',label:'李管理员',desc:'死者的同事，据说两人关系不好'},
+    {id:'professor',label:'陈教授',desc:'经常来图书馆查阅古籍的大学教授'},
+    {id:'book',label:'书中幽灵',desc:'传说中附身在古籍上的恶灵'}
+  ],
+  endings:{
+    director:{label:'结局：守护者的秘密',cls:'normal',text:'馆长是一个秘密组织的成员，他们一直在收集和封存被诅咒的书籍。死者发现了这个秘密，馆长为了保护组织，不得不杀了他。'},
+    librarian:{label:'结局：嫉妒之火',cls:'bad',text:'李管理员一直嫉妒死者的才华。他发现死者正在调查馆长的秘密，于是设计陷害，将谋杀伪装成诅咒杀人。你被他的假象迷惑，真凶逍遥法外。'},
+    professor:{label:'结局：真相大白',cls:'good',text:'陈教授是真凶。他一直在利用古籍中的诅咒来杀人。死者发现了他的秘密，他便用古籍中的毒素杀死了死者。你找到了关键证据，将他绳之以法。'},
+    book:{label:'结局：永远的阅读',cls:'bad',text:'你选择了书中幽灵，但那只是教授制造的假象。当你意识到真相时，已经太晚了——你翻开了那本被诅咒的书，成为了下一个受害者。'}
+  },
+  dialogue:{
+    reading:{
+      intro:{speaker:'读者',text:'阅览室里很安静。你注意到有几个书架上的书摆放得很奇怪，像是被人刻意打乱过。',choices:[{label:'询问读者',key:'log',next:'ask_reader'}, {label:'检查书架',key:'book1',next:'check_books'}, {label:'离开',key:'return',next:'return'}]},
+      ask_reader:{speaker:'读者',text:'我昨天来过，看到那个管理员一个人在书库里待了很久。他看起来很紧张，好像在找什么东西。',clue:'log',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      check_books:{speaker:'你',text:'你在书架上发现了一本18世纪的毒理学著作，书页上有被翻动的痕迹。其中一页标记着一种罕见的植物毒素。',clue:'book1',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    stacks:{
+      intro:{speaker:'???',text:'书库里弥漫着陈旧的纸张味。你听到深处传来翻书的声音，但当你走过去时，什么都没有。',choices:[{label:'深入书库',key:'symbol',next:'deep_stacks'}, {label:'检查地面',key:'note3',next:'check_floor'}, {label:'离开',key:'return',next:'return'}]},
+      deep_stacks:{speaker:'你',text:'书库深处的墙壁上刻着奇怪的符号，像是某种仪式用的。符号周围的墙壁有被熏黑的痕迹。',clue:'symbol',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      check_floor:{speaker:'你',text:'你在地上发现了一张纸条，上面写着："书中自有杀人刀。这句话是真的。"这应该是死者手中紧握的那张。',clue:'note3',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    office:{
+      intro:{speaker:'馆长',text:'你来干什么？警察已经来过了，没什么好调查的。',choices:[{label:'询问死者情况',key:'will',next:'ask_death'}, {label:'查看办公桌上的文件',key:'photo3',next:'search_desk'}, {label:'离开',key:'return',next:'return'}]},
+      ask_death:{speaker:'馆长',text:'他是个好员工……但最近有些不对劲。他一直在调查一些不该调查的东西。我警告过他，但他不听。',clue:'will',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      search_desk:{speaker:'你',text:'办公桌上有一张老照片，照片中有死者和另外三个人。背面写着："我们发现了真相，但真相太可怕了。"其中一个人的脸被划掉了。',clue:'photo3',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    basement3:{
+      intro:{speaker:'黑暗',text:'地下书库的门被锁住了，但你找到了钥匙。里面比你想象的要大得多，而且很冷。',choices:[{label:'探索深处',key:'flower',next:'deep_basement'}, {label:'检查角落',key:'letter3',next:'check_corner'}, {label:'离开',key:'return',next:'return'}]},
+      deep_basement:{speaker:'你',text:'地下书库深处有一盆枯萎的花。经鉴定，这是一种有毒植物，其毒素与死者体内发现的一致。花盆旁边有一本打开的书，书页上有死者的笔记。',clue:'flower',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      check_corner:{speaker:'你',text:'角落里有一封匿名信："停止你的调查，否则下一个就是你。"信的边缘有淡淡的花香。信封上有一个模糊的指纹。',clue:'letter3',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    }
+  }
+};
+
+let collected=new Set(),staticLevel=0,selectedSuspect=null,currentLocation='',currentSpeaker='',typing=null;
+
+function startGame(){
+  collected=new Set();staticLevel=0;selectedSuspect=null;
+  document.getElementById('clueCount').textContent='0';
+  renderMap();goTo('map');
+}
+function goTo(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(screen+'Screen').classList.add('active');
+  if(screen==='investigate') renderBoard();
+}
+function renderMap(){
+  const grid=document.getElementById('mapGrid');grid.innerHTML='';
+  Object.keys(CASE_DATA.locations).forEach(key=>{
+    const loc=CASE_DATA.locations[key];
+    const div=document.createElement('div');
+    div.className='map-cell';
+    div.innerHTML=`<div class="map-cell-icon">${loc.icon}</div><div class="map-cell-name">${loc.name}</div><div class="map-cell-desc">${loc.speaker}</div>`;
+    div.onclick=()=>enterLocation(key);
+    grid.appendChild(div);
+  });
+}
+function enterLocation(id){
+  currentLocation=id;
+  const loc=CASE_DATA.locations[id];
+  document.getElementById('locationName').textContent=loc.name;
+  document.getElementById('speakerName').textContent=loc.speaker;
+  goTo('story');renderNode('intro');
+}
+function renderNode(key){
+  const node=CASE_DATA.dialogue[currentLocation][key];
+  if(!node||node.next==='return'){goTo('map');return}
+  clearInterval(typing);document.getElementById('dialogueText').innerHTML='';
+  typeText(node.text,()=>renderChoices(key));
+  if(node.clue){collected.add(node.clue);document.getElementById('clueCount').textContent=collected.size}
+}
+function typeText(text,cb){
+  const el=document.getElementById('dialogueText');let i=0;
+  el.innerHTML='<span id="typed"></span><span class="cursor"></span>';
+  const typedEl=document.getElementById('typed');
+  typing=setInterval(()=>{typedEl.textContent+=text[i];i++;if(i>=text.length){clearInterval(typing);if(cb)cb()}},22);
+}
+function renderChoices(key){
+  const wrap=document.getElementById('choicesWrap');wrap.innerHTML='';
+  const node=CASE_DATA.dialogue[currentLocation][key];
+  if(!node.choices){
+    const b=document.createElement('button');b.className='choice return';b.textContent='返回地图';b.onclick=()=>goTo('map');wrap.appendChild(b);return;
+  }
+  node.choices.forEach(c=>{
+    const b=document.createElement('button');
+    if(c.key==='return'){b.className='choice return';b.textContent=c.label;b.onclick=()=>goTo('map')}
+    else if(c.key==='continue'){b.className='choice';b.textContent=c.label;b.onclick=()=>renderNode('intro')}
+    else{
+      const done=collected.has(c.key);
+      b.className='choice'+(done?' done':'');b.textContent=c.label;
+      b.onclick=()=>{if(!done)renderNode(c.next)};
+    }
+    wrap.appendChild(b);
+  });
+}
+function openNotebook(){
+  const list=document.getElementById('clueList');
+  if(collected.size===0){list.innerHTML='<div class="empty-note">尚未记录任何线索……</div>'}
+  else{
+    list.innerHTML='';
+    collected.forEach(k=>{
+      const c=CASE_DATA.clues[k];
+      if(c){list.innerHTML+=`<div class="clue-card"><h4>${c.title}</h4><p>${c.text}</p></div>`}
+    });
+  }
+  document.getElementById('notebookModal').classList.add('active');
+}
+function closeNotebook(){document.getElementById('notebookModal').classList.remove('active')}
+function renderBoard(){
+  const board=document.getElementById('board');document.querySelectorAll('.node').forEach(n=>n.remove());
+  const CLUE_POS=[{x:'12%',y:'15%'},{x:'82%',y:'15%'},{x:'12%',y:'78%'},{x:'82%',y:'78%'},{x:'8%',y:'50%'},{x:'88%',y:'50%'},{x:'48%',y:'85%'}];
+  const SUSPECT_POS=[{x:'3%',y:'35%'},{x:'90%',y:'35%'},{x:'45%',y:'8%'},{x:'45%',y:'75%'}];
+  Array.from(collected).forEach((k,i)=>{
+    const c=CASE_DATA.clues[k];if(c){
+      const div=document.createElement('div');div.className='node clue';
+      div.style.left=CLUE_POS[i%CLUE_POS.length].x;div.style.top=CLUE_POS[i%CLUE_POS.length].y;
+      div.textContent=c.title;board.appendChild(div);
+    }
+  });
+  CASE_DATA.suspects.forEach((s,i)=>{
+    const div=document.createElement('div');div.className='node suspect';
+    div.style.left=SUSPECT_POS[i].x;div.style.top=SUSPECT_POS[i].y;
+    div.textContent=s.label;div.onclick=()=>selectSuspect(s.id,div);board.appendChild(div);
+  });
+}
+function selectSuspect(id,el){
+  document.querySelectorAll('.node.suspect').forEach(n=>n.classList.remove('selected'));
+  el.classList.add('selected');selectedSuspect=id;
+  document.getElementById('confirmBtn').disabled=false;
+}
+function confirmAccusation(){
+  const e=CASE_DATA.endings[selectedSuspect];
+  if(e){document.getElementById('endLabel').textContent=e.label;document.getElementById('endLabel').className='end-label '+e.cls;document.getElementById('endText').textContent=e.text;goTo('ending')}
+}
+function restartGame(){location.href='case03.html'}
+</script>
+</body>
+</html>

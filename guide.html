@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>零号档案 - 游戏文档</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;min-height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff}
+#container{max-width:800px;margin:0 auto;padding:40px 20px}
+#header{text-align:center;margin-bottom:50px}
+#title{font-size:32px;color:#00ffff;text-shadow:0 0 15px rgba(0,255,255,0.8)}
+#subtitle{font-size:14px;color:rgba(255,255,255,0.5);margin-top:10px}
+.section{border:1px solid rgba(0,255,255,0.2);padding:25px;margin-bottom:20px;border-radius:8px;background:rgba(0,255,255,0.02)}
+.section h2{color:#00ffff;font-size:18px;margin-bottom:15px}
+.section p{color:rgba(255,255,255,0.8);font-size:14px;line-height:1.8;margin-bottom:10px}
+.section ul{margin-left:20px;color:rgba(255,255,255,0.7);font-size:14px;line-height:1.8}
+.section li{margin-bottom:8px}
+.code{background:rgba(0,0,0,0.5);padding:10px;border-radius:4px;font-family:'Courier New',monospace;font-size:12px;color:#00ffff}
+#backBtn{position:fixed;top:20px;left:20px;padding:8px 16px;background:none;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;font-size:12px}
+#backBtn:hover{color:#fff;border-color:#fff}
+.case-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.case-item{border:1px solid rgba(0,255,255,0.2);padding:15px;border-radius:6px;text-align:center}
+.case-num{font-size:24px;color:#00ffff;font-weight:bold}
+.case-title{font-size:14px;color:#fff;margin-top:5px}
+.case-desc{font-size:11px;color:rgba(255,255,255,0.5);margin-top:8px}
+</style>
+</head>
+<body>
+<button id="backBtn" onclick="location.href='main.html'">返回主菜单</button>
+
+<div id="container">
+  <div id="header">
+    <div id="title">零号档案</div>
+    <div id="subtitle">ZERO FILES · 游戏文档</div>
+  </div>
+
+  <div class="section">
+    <h2>🎮 游戏简介</h2>
+    <p>《零号档案》是一款悬疑推理系列游戏，玩家将扮演一名调查员，深入各种神秘事件现场，收集线索，分析证据，最终找出真相。</p>
+    <p>每个案卷都是一个独立的故事，拥有独特的场景、角色和谜题。你需要仔细观察每个细节，才能揭开隐藏在背后的秘密。</p>
+  </div>
+
+  <div class="section">
+    <h2>📋 游戏操作</h2>
+    <ul>
+      <li><strong>地图探索</strong>：点击地图上的位置进入该区域</li>
+      <li><strong>对话选择</strong>：通过选择对话选项获取线索</li>
+      <li><strong>线索收集</strong>：在对话中收集各种线索和证据</li>
+      <li><strong>笔记查看</strong>：点击右下角笔记按钮查看已收集的线索</li>
+      <li><strong>分析推理</strong>：进入分析板，选择嫌疑人并确认</li>
+      <li><strong>多结局</strong>：不同的选择会导向不同的结局</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>📂 案卷列表</h2>
+    <div class="case-list">
+      <div class="case-item">
+        <div class="case-num">01</div>
+        <div class="case-title">零时循环</div>
+        <div class="case-desc">凌晨两点的宿舍楼，时间永远停在这一刻</div>
+      </div>
+      <div class="case-item">
+        <div class="case-num">02</div>
+        <div class="case-title">雾隐旅馆</div>
+        <div class="case-desc">深山旅馆中，客人接连消失</div>
+      </div>
+      <div class="case-item">
+        <div class="case-num">03</div>
+        <div class="case-title">书页迷局</div>
+        <div class="case-desc">图书馆密室中的离奇命案</div>
+      </div>
+      <div class="case-item">
+        <div class="case-num">04</div>
+        <div class="case-title">午夜病房</div>
+        <div class="case-desc">废弃医院的夜班怪谈</div>
+      </div>
+      <div class="case-item">
+        <div class="case-num">05</div>
+        <div class="case-title">魅影剧院</div>
+        <div class="case-desc">七十年前的演出，永不落幕</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>🔍 游戏提示</h2>
+    <ul>
+      <li>每个场景都有多个线索，尝试探索所有选项</li>
+      <li>注意对话中的细节，它们可能是解开谜题的关键</li>
+      <li>收集足够的线索后再进行推理，否则可能做出错误判断</li>
+      <li>同一个案件可以多次游玩，不同选择会触发不同结局</li>
+      <li>游戏支持键盘操作，按任意键可以快速跳过对话</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>📁 文件结构</h2>
+    <div class="code">
+f:\game\
+├── index.html        # 首页（大钟表）
+├── main.html         # 主菜单
+├── case01.html       # 案卷01：零时循环
+├── case02.html       # 案卷02：雾隐旅馆
+├── case03.html       # 案卷03：书页迷局
+├── case04.html       # 案卷04：午夜病房
+├── case05.html       # 案卷05：魅影剧院
+└── guide.html        # 游戏文档
+    </div>
+    <p style="margin-top:10px">如需添加新案卷，只需创建 case06.html、case07.html 等文件，并在 main.html 中添加对应入口即可。</p>
+  </div>
+
+  <div class="section">
+    <h2>🎨 视觉风格</h2>
+    <p>游戏采用暗色系科幻风格，使用青色(#00ffff)作为主色调，配合霓虹发光效果，营造出神秘悬疑的氛围。</p>
+    <p>所有页面都支持响应式设计，可以在手机、平板和电脑上流畅游玩。</p>
+  </div>
+
+  <div class="section" style="text-align:center">
+    <p style="color:rgba(255,255,255,0.4);font-size:12px">© 2024 零号档案 · 悬案调查</p>
+  </div>
+</div>
+</body>
+</html>

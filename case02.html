@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>零号档案 - 雾隐旅馆</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff}
+.screen{display:none;width:100%;height:100%;flex-direction:column}
+.screen.active{display:flex}
+#titleScreen{justify-content:center;align-items:center;text-align:center}
+#titleScreen h1{font-size:36px;color:#00ffff;text-shadow:0 0 20px rgba(0,255,255,0.8)}
+#titleScreen p{margin:20px 0;color:rgba(255,255,255,0.6);max-width:600px}
+#titleScreen button{padding:15px 40px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;font-size:16px;cursor:pointer;margin-top:30px}
+#titleScreen button:hover{background:rgba(0,255,255,0.1);box-shadow:0 0 20px rgba(0,255,255,0.3)}
+#mapScreen{padding:20px}
+#mapHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#mapTitle{font-size:24px;color:#00ffff}
+#mapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.map-cell{border:1px solid rgba(0,255,255,0.3);padding:15px;border-radius:8px;cursor:pointer;text-align:center;background:rgba(0,255,255,0.03)}
+.map-cell:hover{border-color:#00ffff;background:rgba(0,255,255,0.08)}
+.map-cell-icon{font-size:30px;margin-bottom:8px}
+.map-cell-name{font-size:14px;color:#00ffff}
+.map-cell-desc{font-size:11px;color:rgba(255,255,255,0.4);margin-top:5px}
+#storyScreen{padding:20px;flex-direction:column}
+#storyHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#locationName{font-size:20px;color:#00ffff}
+#speakerName{font-size:12px;color:rgba(255,255,255,0.6)}
+#dialogueBox{flex:1;border:1px solid rgba(0,255,255,0.2);padding:20px;background:rgba(0,0,0,0.5);border-radius:8px;overflow-y:auto}
+#dialogueText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.9)}
+.cursor{display:inline-block;width:8px;height:20px;background:#00ffff;animation:blink 1s infinite}
+@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
+#choicesWrap{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.choice{padding:12px 20px;background:none;border:1px solid rgba(0,255,255,0.5);color:#00ffff;font-family:inherit;font-size:14px;cursor:pointer;text-align:left}
+.choice:hover{background:rgba(0,255,255,0.1)}
+.choice.done{opacity:0.5}
+.choice.return{border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.6)}
+#investigateScreen{padding:20px}
+#board{position:relative;width:100%;height:400px;border:1px solid rgba(0,255,255,0.2);border-radius:8px;background:rgba(0,0,0,0.3)}
+.node{position:absolute;padding:8px 15px;border-radius:4px;font-size:12px;cursor:pointer}
+.node.clue{background:rgba(0,255,255,0.2);border:1px solid #00ffff;color:#00ffff}
+.node.suspect{background:rgba(255,0,255,0.2);border:1px solid #ff00ff;color:#ff00ff}
+.node.suspect:hover{background:rgba(255,0,255,0.3)}
+.node.selected{box-shadow:0 0 15px rgba(255,0,255,0.5)}
+#confirmBtn{margin-top:20px;padding:12px 40px;background:none;border:1px solid #ff00ff;color:#ff00ff;font-family:inherit;cursor:pointer}
+#confirmBtn:hover:not(:disabled){background:rgba(255,0,255,0.1);box-shadow:0 0 15px rgba(255,0,255,0.3)}
+#confirmBtn:disabled{opacity:0.3;cursor:not-allowed}
+#endingScreen{justify-content:center;align-items:center;text-align:center;padding:40px}
+.end-label{font-size:32px;margin-bottom:20px}
+.end-label.good{color:#00ff00}
+.end-label.bad{color:#ff0000}
+.end-label.normal{color:#ffff00}
+#endText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.8);max-width:600px}
+#endBtn{margin-top:30px;padding:12px 30px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;cursor:pointer}
+#tools{position:fixed;bottom:20px;right:20px;display:flex;gap:10px}
+.toolBtn{width:50px;height:50px;border:1px solid rgba(0,255,255,0.5);background:rgba(0,0,0,0.7);color:#00ffff;font-size:20px;cursor:pointer;border-radius:50%}
+.toolBtn:hover{background:rgba(0,255,255,0.1)}
+#notebookModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;padding:40px}
+#notebookModal.active{display:flex}
+#notebook{width:100%;max-width:600px;border:1px solid #00ffff;background:#0a0a0f;padding:20px;border-radius:8px}
+#notebook h3{color:#00ffff;margin-bottom:15px}
+#clueList{max-height:400px;overflow-y:auto}
+.clue-card{border:1px solid rgba(0,255,255,0.2);padding:12px;margin-bottom:10px;border-radius:4px}
+.clue-card h4{color:#00ffff;font-size:14px;margin-bottom:5px}
+.clue-card p{color:rgba(255,255,255,0.7);font-size:12px;line-height:1.5}
+.empty-note{color:rgba(255,255,255,0.4);font-size:14px;text-align:center;padding:40px}
+#closeNote{margin-top:20px;padding:8px 20px;border:1px solid rgba(255,255,255,0.3);background:none;color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer}
+#backBtn{position:absolute;top:20px;left:20px;padding:8px 16px;background:none;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;font-size:12px}
+#backBtn:hover{color:#fff;border-color:#fff}
+</style>
+</head>
+<body>
+<button id="backBtn" onclick="location.href='main.html'">返回主菜单</button>
+
+<div id="titleScreen" class="screen active">
+  <h1>雾隐旅馆</h1>
+  <p>你来到一座深山旅馆，据说这里每年都会有人神秘消失。今晚，大雾笼罩了整座山，你被困在了这里。更可怕的是，你发现旅馆里的客人正在一个接一个地消失……</p>
+  <button onclick="startGame()">开始调查</button>
+</div>
+
+<div id="mapScreen" class="screen">
+  <div id="mapHeader">
+    <div id="mapTitle">雾隐旅馆</div>
+    <div style="color:rgba(255,255,255,0.6);font-size:12px">线索: <span id="clueCount">0</span></div>
+  </div>
+  <div id="mapGrid"></div>
+</div>
+
+<div id="storyScreen" class="screen">
+  <div id="storyHeader">
+    <div><div id="locationName"></div><div id="speakerName"></div></div>
+    <button class="toolBtn" onclick="openNotebook()">📒</button>
+  </div>
+  <div id="dialogueBox"><div id="dialogueText"></div></div>
+  <div id="choicesWrap"></div>
+</div>
+
+<div id="investigateScreen" class="screen">
+  <h2 style="color:#00ffff;margin-bottom:20px">线索分析板</h2>
+  <div id="board"></div>
+  <button id="confirmBtn" disabled onclick="confirmAccusation()">确认嫌疑人</button>
+</div>
+
+<div id="endingScreen" class="screen">
+  <div id="endLabel"></div>
+  <div id="endText"></div>
+  <button id="endBtn" onclick="restartGame()">重新开始</button>
+</div>
+
+<div id="notebookModal">
+  <div id="notebook">
+    <h3>调查笔记</h3>
+    <div id="clueList"></div>
+    <button id="closeNote" onclick="closeNotebook()">关闭</button>
+  </div>
+</div>
+
+<div id="tools">
+  <button class="toolBtn" onclick="goTo('map')">🗺️</button>
+  <button class="toolBtn" onclick="goTo('investigate')">🔍</button>
+  <button class="toolBtn" onclick="openNotebook()">📒</button>
+</div>
+
+<script>
+const CASE_DATA={
+  locations:{
+    lobby:{name:'大厅',speaker:'老板娘',icon:'🏠'},
+    room302:{name:'302客房',speaker:'张先生',icon:'🛏️'},
+    kitchen:{name:'厨房',speaker:'厨师',icon:'🍳'},
+    basement:{name:'地下室',speaker:'???',icon:'🔒'}
+  },
+  clues:{
+    guestbook:{title:'神秘签名',text:'旅馆登记本上有一个名字被反复擦掉重写，最后只剩下模糊的痕迹。'},
+    knife:{title:'带血的刀',text:'厨房垃圾桶里发现一把带血的刀，但血迹已经发黑。'},
+    journal:{title:'旅行日记',text:'一本日记记录了一位客人的经历："第五天，我发现自己无法离开。那些消失的人……他们还在这里。"'},
+    key:{title:'生锈的钥匙',text:'一把生锈的钥匙，上面刻着"B3"。'},
+    photo2:{title:'旧照片',text:'一张旅馆的老照片，背景中隐约可以看到一个人影站在窗外。'},
+    letter2:{title:'未寄出的信',text:'"亲爱的，如果你收到这封信，请不要来这座旅馆。这里不是人待的地方。——陈小姐"'},
+    mirror:{title:'破碎的镜子',text:'大厅的镜子被打碎了，但每一块碎片里都映出不同的景象。'},
+    ritual:{title:'祭坛痕迹',text:'地下室角落里有一个画着奇怪符号的祭坛，周围散落着蜡烛。'}
+  },
+  suspects:[
+    {id:'landlady',label:'老板娘',desc:'旅馆老板，在这里经营了十年'},
+    {id:'chef',label:'厨师',desc:'沉默寡言的厨师，总是戴着帽子'},
+    {id:'zhang',label:'张先生',desc:'神秘的客人，随身携带一个黑色箱子'},
+    {id:'fog',label:'雾中幽灵',desc:'传说中被困在旅馆里的亡灵'}
+  ],
+  endings:{
+    landlady:{label:'结局：永生的秘密',cls:'normal',text:'老板娘是一个活了上百年的怪物。她靠吞噬旅客的生命力来维持永生。这座旅馆就是她的猎场，而大雾就是她的伪装。'},
+    chef:{label:'结局：复仇的亡灵',cls:'bad',text:'厨师其实是多年前消失旅客的亡灵。他回到这里，是为了向所有住客复仇。你成为了他的下一个目标。'},
+    zhang:{label:'结局：真相大白',cls:'good',text:'张先生是一名调查员，一直在追踪这起连环失踪案。他发现老板娘的秘密后，决定亲手了结这一切。你帮助他找到了关键证据，正义终于得到伸张。'},
+    fog:{label:'结局：迷失在雾中',cls:'bad',text:'你选择了雾中的幽灵，但那只是老板娘制造的幻象。当你意识到真相时，已经太晚了——大雾再次降临，而你成为了又一个消失的旅客。'}
+  },
+  dialogue:{
+    lobby:{
+      intro:{speaker:'老板娘',text:'欢迎来到雾隐旅馆。今晚的雾很大，山路已经封了。您就安心住下吧……',choices:[{label:'查看登记本',key:'guestbook',next:'book'}, {label:'观察大厅',key:'mirror',next:'observe'}, {label:'离开',key:'return',next:'return'}]},
+      book:{speaker:'你',text:'登记本上有许多名字，但有一页被反复擦拭。你隐约看到一个名字：陈小姐。旁边还有一行小字："她还在这里。"',clue:'guestbook',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      observe:{speaker:'你',text:'大厅的镜子吸引了你的注意。镜子被打碎了，但每一块碎片里都映出不同的景象——有的映出空荡荡的走廊，有的映出一个模糊的人影。',clue:'mirror',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    room302:{
+      intro:{speaker:'张先生',text:'你来找我？我只是一个普通的商人。不过……你有没有觉得这座旅馆有点奇怪？',choices:[{label:'询问他的目的',key:'journal',next:'ask'}, {label:'查看他的箱子',key:'key',next:'search'}, {label:'离开',key:'return',next:'return'}]},
+      ask:{speaker:'张先生',text:'我在寻找一个人。我的未婚妻三年前在这里失踪了。我必须找到她……哪怕是她的尸体。',clue:'journal',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      search:{speaker:'你',text:'趁张先生不注意，你打开了他的箱子。里面有一把生锈的钥匙，上面刻着"B3"。还有一张旧照片，照片上是一个女人站在旅馆门口。',clue:'key',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    kitchen:{
+      intro:{speaker:'厨师',text:'……你来这里干什么？厨房不对外开放。',choices:[{label:'询问食材',key:'knife',next:'food'}, {label:'查看垃圾桶',key:'letter2',next:'trash'}, {label:'离开',key:'return',next:'return'}]},
+      food:{speaker:'厨师',text:'食材？都是从山下运上来的。最近雾大，已经好几天没补给了。不过……我们还有"储备"。',clue:'knife',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      trash:{speaker:'你',text:'垃圾桶里有一把带血的刀和一封信。信上写着："亲爱的，如果你收到这封信，请不要来这座旅馆。这里不是人待的地方。——陈小姐"',clue:'letter2',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    basement:{
+      intro:{speaker:'???',text:'地下室的门被锁住了。但你用张先生箱子里的钥匙打开了它。一股霉味扑面而来。',choices:[{label:'深入探索',key:'ritual',next:'deep'}, {label:'检查角落',key:'photo2',next:'corner2'}, {label:'离开',key:'return',next:'return'}]},
+      deep:{speaker:'你',text:'地下室深处有一个画着奇怪符号的祭坛，周围散落着蜡烛。祭坛上放着几个玻璃瓶，里面装着……人的牙齿？',clue:'ritual',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      corner2:{speaker:'你',text:'角落里放着一张旅馆的老照片。照片拍摄于50年前，但背景中隐约可以看到一个人影站在窗外——那个人影的脸，和老板娘一模一样。',clue:'photo2',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    }
+  }
+};
+
+let collected=new Set(),staticLevel=0,selectedSuspect=null,currentLocation='',currentSpeaker='',typing=null;
+
+function startGame(){
+  collected=new Set();staticLevel=0;selectedSuspect=null;
+  document.getElementById('clueCount').textContent='0';
+  renderMap();goTo('map');
+}
+function goTo(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(screen+'Screen').classList.add('active');
+  if(screen==='investigate') renderBoard();
+}
+function renderMap(){
+  const grid=document.getElementById('mapGrid');grid.innerHTML='';
+  Object.keys(CASE_DATA.locations).forEach(key=>{
+    const loc=CASE_DATA.locations[key];
+    const div=document.createElement('div');
+    div.className='map-cell';
+    div.innerHTML=`<div class="map-cell-icon">${loc.icon}</div><div class="map-cell-name">${loc.name}</div><div class="map-cell-desc">${loc.speaker}</div>`;
+    div.onclick=()=>enterLocation(key);
+    grid.appendChild(div);
+  });
+}
+function enterLocation(id){
+  currentLocation=id;
+  const loc=CASE_DATA.locations[id];
+  document.getElementById('locationName').textContent=loc.name;
+  document.getElementById('speakerName').textContent=loc.speaker;
+  goTo('story');renderNode('intro');
+}
+function renderNode(key){
+  const node=CASE_DATA.dialogue[currentLocation][key];
+  if(!node||node.next==='return'){goTo('map');return}
+  clearInterval(typing);document.getElementById('dialogueText').innerHTML='';
+  typeText(node.text,()=>renderChoices(key));
+  if(node.clue){collected.add(node.clue);document.getElementById('clueCount').textContent=collected.size}
+}
+function typeText(text,cb){
+  const el=document.getElementById('dialogueText');let i=0;
+  el.innerHTML='<span id="typed"></span><span class="cursor"></span>';
+  const typedEl=document.getElementById('typed');
+  typing=setInterval(()=>{typedEl.textContent+=text[i];i++;if(i>=text.length){clearInterval(typing);if(cb)cb()}},22);
+}
+function renderChoices(key){
+  const wrap=document.getElementById('choicesWrap');wrap.innerHTML='';
+  const node=CASE_DATA.dialogue[currentLocation][key];
+  if(!node.choices){
+    const b=document.createElement('button');b.className='choice return';b.textContent='返回地图';b.onclick=()=>goTo('map');wrap.appendChild(b);return;
+  }
+  node.choices.forEach(c=>{
+    const b=document.createElement('button');
+    if(c.key==='return'){b.className='choice return';b.textContent=c.label;b.onclick=()=>goTo('map')}
+    else if(c.key==='continue'){b.className='choice';b.textContent=c.label;b.onclick=()=>renderNode('intro')}
+    else{
+      const done=collected.has(c.key);
+      b.className='choice'+(done?' done':'');b.textContent=c.label;
+      b.onclick=()=>{if(!done)renderNode(c.next)};
+    }
+    wrap.appendChild(b);
+  });
+}
+function openNotebook(){
+  const list=document.getElementById('clueList');
+  if(collected.size===0){list.innerHTML='<div class="empty-note">尚未记录任何线索……</div>'}
+  else{
+    list.innerHTML='';
+    collected.forEach(k=>{
+      const c=CASE_DATA.clues[k];
+      if(c){list.innerHTML+=`<div class="clue-card"><h4>${c.title}</h4><p>${c.text}</p></div>`}
+    });
+  }
+  document.getElementById('notebookModal').classList.add('active');
+}
+function closeNotebook(){document.getElementById('notebookModal').classList.remove('active')}
+function renderBoard(){
+  const board=document.getElementById('board');document.querySelectorAll('.node').forEach(n=>n.remove());
+  const CLUE_POS=[{x:'12%',y:'15%'},{x:'82%',y:'15%'},{x:'12%',y:'78%'},{x:'82%',y:'78%'},{x:'8%',y:'50%'},{x:'88%',y:'50%'},{x:'48%',y:'85%'}];
+  const SUSPECT_POS=[{x:'3%',y:'35%'},{x:'90%',y:'35%'},{x:'45%',y:'8%'},{x:'45%',y:'75%'}];
+  Array.from(collected).forEach((k,i)=>{
+    const c=CASE_DATA.clues[k];if(c){
+      const div=document.createElement('div');div.className='node clue';
+      div.style.left=CLUE_POS[i%CLUE_POS.length].x;div.style.top=CLUE_POS[i%CLUE_POS.length].y;
+      div.textContent=c.title;board.appendChild(div);
+    }
+  });
+  CASE_DATA.suspects.forEach((s,i)=>{
+    const div=document.createElement('div');div.className='node suspect';
+    div.style.left=SUSPECT_POS[i].x;div.style.top=SUSPECT_POS[i].y;
+    div.textContent=s.label;div.onclick=()=>selectSuspect(s.id,div);board.appendChild(div);
+  });
+}
+function selectSuspect(id,el){
+  document.querySelectorAll('.node.suspect').forEach(n=>n.classList.remove('selected'));
+  el.classList.add('selected');selectedSuspect=id;
+  document.getElementById('confirmBtn').disabled=false;
+}
+function confirmAccusation(){
+  const e=CASE_DATA.endings[selectedSuspect];
+  if(e){document.getElementById('endLabel').textContent=e.label;document.getElementById('endLabel').className='end-label '+e.cls;document.getElementById('endText').textContent=e.text;goTo('ending')}
+}
+function restartGame(){location.href='case02.html'}
+</script>
+</body>
+</html>

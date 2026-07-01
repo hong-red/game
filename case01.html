@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>零号档案 - 零时循环</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff}
+.screen{display:none;width:100%;height:100%;flex-direction:column}
+.screen.active{display:flex}
+#titleScreen{justify-content:center;align-items:center;text-align:center}
+#titleScreen h1{font-size:36px;color:#00ffff;text-shadow:0 0 20px rgba(0,255,255,0.8)}
+#titleScreen p{margin:20px 0;color:rgba(255,255,255,0.6);max-width:600px}
+#titleScreen button{padding:15px 40px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;font-size:16px;cursor:pointer;margin-top:30px}
+#titleScreen button:hover{background:rgba(0,255,255,0.1);box-shadow:0 0 20px rgba(0,255,255,0.3)}
+#charScreen{justify-content:center;align-items:center;text-align:center;padding:20px}
+#charScreen h2{font-size:28px;color:#00ffff;margin-bottom:30px}
+.stat-row{display:flex;justify-content:center;align-items:center;gap:15px;margin-bottom:20px}
+.stat-label{font-size:14px;color:rgba(255,255,255,0.7);width:60px}
+.stat-value{font-size:24px;color:#00ffff;font-weight:bold;width:40px}
+.stat-btn{width:35px;height:35px;background:none;border:1px solid #00ffff;color:#00ffff;font-size:18px;cursor:pointer;border-radius:4px}
+.stat-btn:hover{background:rgba(0,255,255,0.1)}
+.stat-btn:disabled{opacity:0.3;cursor:not-allowed}
+#pointsLeft{font-size:16px;color:#ff00ff;margin-bottom:30px}
+#mapScreen{padding:20px}
+#mapHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#mapTitle{font-size:24px;color:#00ffff}
+#rpgBar{display:flex;gap:20px;font-size:12px;color:rgba(255,255,255,0.6)}
+#sanityBar{width:150px;height:10px;background:rgba(255,255,255,0.2);border-radius:5px;overflow:hidden}
+#sanityFill{height:100%;background:#00ff00;transition:width 0.3s}
+#mapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.map-cell{border:1px solid rgba(0,255,255,0.3);padding:15px;border-radius:8px;cursor:pointer;text-align:center;background:rgba(0,255,255,0.03)}
+.map-cell:hover{border-color:#00ffff;background:rgba(0,255,255,0.08)}
+.map-cell-icon{font-size:30px;margin-bottom:8px}
+.map-cell-name{font-size:14px;color:#00ffff}
+.map-cell-desc{font-size:11px;color:rgba(255,255,255,0.4);margin-top:5px}
+#storyScreen{padding:20px;flex-direction:column}
+#storyHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#locationName{font-size:20px;color:#00ffff}
+#speakerName{font-size:12px;color:rgba(255,255,255,0.6)}
+#dialogueBox{flex:1;border:1px solid rgba(0,255,255,0.2);padding:20px;background:rgba(0,0,0,0.5);border-radius:8px;overflow-y:auto}
+#dialogueText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.9)}
+.cursor{display:inline-block;width:8px;height:20px;background:#00ffff;animation:blink 1s infinite}
+@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
+#rollResult{display:none;margin-top:15px;padding:10px;border:1px solid #ff00ff;background:rgba(255,0,255,0.1);border-radius:4px;font-size:14px;text-align:center}
+#rollResult.success{border-color:#00ff00;background:rgba(0,255,0,0.1);color:#00ff00}
+#rollResult.fail{border-color:#ff0000;background:rgba(255,0,0,0.1);color:#ff0000}
+#choicesWrap{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.choice{padding:12px 20px;background:none;border:1px solid rgba(0,255,255,0.5);color:#00ffff;font-family:inherit;font-size:14px;cursor:pointer;text-align:left}
+.choice:hover{background:rgba(0,255,255,0.1)}
+.choice.done{opacity:0.5}
+.choice.return{border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.6)}
+.choice.rpg{border-color:#ff00ff;color:#ff00ff}
+.choice.rpg:hover{background:rgba(255,0,255,0.1)}
+#investigateScreen{padding:20px}
+#board{position:relative;width:100%;height:400px;border:1px solid rgba(0,255,255,0.2);border-radius:8px;background:rgba(0,0,0,0.3)}
+.node{position:absolute;padding:8px 15px;border-radius:4px;font-size:12px;cursor:pointer}
+.node.clue{background:rgba(0,255,255,0.2);border:1px solid #00ffff;color:#00ffff}
+.node.suspect{background:rgba(255,0,255,0.2);border:1px solid #ff00ff;color:#ff00ff}
+.node.suspect:hover{background:rgba(255,0,255,0.3)}
+.node.selected{box-shadow:0 0 15px rgba(255,0,255,0.5)}
+#confirmBtn{margin-top:20px;padding:12px 40px;background:none;border:1px solid #ff00ff;color:#ff00ff;font-family:inherit;cursor:pointer}
+#confirmBtn:hover:not(:disabled){background:rgba(255,0,255,0.1);box-shadow:0 0 15px rgba(255,0,255,0.3)}
+#confirmBtn:disabled{opacity:0.3;cursor:not-allowed}
+#endingScreen{justify-content:center;align-items:center;text-align:center;padding:40px}
+.end-label{font-size:32px;margin-bottom:20px}
+.end-label.good{color:#00ff00}
+.end-label.bad{color:#ff0000}
+.end-label.normal{color:#ffff00}
+#endText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.8);max-width:600px}
+#endBtn{margin-top:30px;padding:12px 30px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;cursor:pointer}
+#tools{position:fixed;bottom:20px;right:20px;display:flex;gap:10px}
+.toolBtn{width:50px;height:50px;border:1px solid rgba(0,255,255,0.5);background:rgba(0,0,0,0.7);color:#00ffff;font-size:20px;cursor:pointer;border-radius:50%}
+.toolBtn:hover{background:rgba(0,255,255,0.1)}
+#notebookModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;padding:40px}
+#notebookModal.active{display:flex}
+#notebook{width:100%;max-width:600px;border:1px solid #00ffff;background:#0a0a0f;padding:20px;border-radius:8px}
+#notebook h3{color:#00ffff;margin-bottom:15px}
+#clueList{max-height:400px;overflow-y:auto}
+.clue-card{border:1px solid rgba(0,255,255,0.2);padding:12px;margin-bottom:10px;border-radius:4px}
+.clue-card h4{color:#00ffff;font-size:14px;margin-bottom:5px}
+.clue-card p{color:rgba(255,255,255,0.7);font-size:12px;line-height:1.5}
+.empty-note{color:rgba(255,255,255,0.4);font-size:14px;text-align:center;padding:40px}
+#closeNote{margin-top:20px;padding:8px 20px;border:1px solid rgba(255,255,255,0.3);background:none;color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer}
+#backBtn{position:absolute;top:20px;left:20px;padding:8px 16px;background:none;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;font-size:12px}
+#backBtn:hover{color:#fff;border-color:#fff}
+#mazeScreen{display:none;justify-content:center;align-items:center;background:#0a0a0f;padding:20px}
+#mazeContainer{text-align:center}
+#mazeCanvas{border:2px solid #00ffff;box-shadow:0 0 30px rgba(0,255,255,0.3);image-rendering:pixelated;width:576px;height:544px}
+#mazeInfo{margin-top:15px;color:#00ffff;font-size:14px}
+#mazeExitBtn{margin-top:20px;padding:10px 30px;background:none;border:1px solid #ff0000;color:#ff0000;font-family:inherit;cursor:pointer}
+#mazeExitBtn:hover{background:rgba(255,0,0,0.1)}
+#mazeResult{margin-top:15px;padding:15px;border-radius:8px;font-size:14px;display:none}
+#mazeResult.success{border:1px solid #00ff00;background:rgba(0,255,0,0.1);color:#00ff00}
+#mazeResult.fail{border:1px solid #ff0000;background:rgba(255,0,0,0.1);color:#ff0000}
+#adventureScreen{display:none;justify-content:center;align-items:center;background:#0a0a0f;padding:20px}
+#adventureContainer{text-align:center}
+#adventureCanvas{border:2px solid #ff00ff;box-shadow:0 0 30px rgba(255,0,255,0.3);image-rendering:pixelated;width:640px;height:480px}
+#adventureInfo{margin-top:15px;color:#ff00ff;font-size:14px}
+#adventureExitBtn{margin-top:20px;padding:10px 30px;background:none;border:1px solid #ff0000;color:#ff0000;font-family:inherit;cursor:pointer}
+#adventureExitBtn:hover{background:rgba(255,0,0,0.1)}
+#adventureEvent{margin-top:15px;padding:15px;border-radius:8px;font-size:14px;display:none}
+#adventureEvent.item{border:1px solid #ffff00;background:rgba(255,255,0,0.1);color:#ffff00}
+#adventureEvent.npc{border:1px solid #ff00ff;background:rgba(255,0,255,0.1);color:#ff00ff}
+#adventureEvent.room{border:1px solid #00ffff;background:rgba(0,255,255,0.1);color:#00ffff}
+</style>
+</head>
+<body>
+<button id="backBtn" onclick="location.href='main.html'">返回主菜单</button>
+
+<div id="titleScreen" class="screen active">
+  <h1>零时循环</h1>
+  <p>凌晨两点的宿舍楼，时间永远停在这一刻。你发现自己被困在一个无限循环中，每次醒来都是同样的夜晚。要想逃脱，你必须找出循环的原因，以及那个"不该存在"的人。</p>
+  <button onclick="goTo('char')">创建角色</button>
+</div>
+
+<div id="charScreen" class="screen">
+  <h2>创建调查员</h2>
+  <p style="color:rgba(255,255,255,0.6);margin-bottom:30px;font-size:14px">分配10个属性点</p>
+  <div class="stat-row">
+    <div class="stat-label">洞察力</div>
+    <button class="stat-btn" onclick="adjustStat('insight', -1)">-</button>
+    <div class="stat-value" id="statInsight">10</div>
+    <button class="stat-btn" onclick="adjustStat('insight', 1)">+</button>
+  </div>
+  <div class="stat-row">
+    <div class="stat-label">勇气</div>
+    <button class="stat-btn" onclick="adjustStat('courage', -1)">-</button>
+    <div class="stat-value" id="statCourage">10</div>
+    <button class="stat-btn" onclick="adjustStat('courage', 1)">+</button>
+  </div>
+  <div id="pointsLeft">剩余点数: 10</div>
+  <button onclick="confirmChar()" style="padding:15px 40px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;font-size:16px;cursor:pointer">开始调查</button>
+</div>
+
+<div id="mapScreen" class="screen">
+  <div id="mapHeader">
+    <div id="mapTitle">42号宿舍楼</div>
+    <div id="rpgBar">
+      <span>洞察: <span id="rpgInsight">10</span></span>
+      <span>勇气: <span id="rpgCourage">10</span></span>
+      <span>理智: <div id="sanityBar"><div id="sanityFill"></div></div><span id="rpgSanity">100</span>%</span>
+    </div>
+  </div>
+  <div style="color:rgba(255,255,255,0.6);font-size:12px;margin-bottom:15px">线索: <span id="clueCount">0</span></div>
+  <div id="mapGrid"></div>
+</div>
+
+<div id="storyScreen" class="screen">
+  <div id="storyHeader">
+    <div><div id="locationName"></div><div id="speakerName"></div></div>
+    <button class="toolBtn" onclick="openNotebook()">📒</button>
+  </div>
+  <div id="dialogueBox"><div id="dialogueText"></div></div>
+  <div id="rollResult"></div>
+  <div id="choicesWrap"></div>
+</div>
+
+<div id="investigateScreen" class="screen">
+  <h2 style="color:#00ffff;margin-bottom:20px">线索分析板</h2>
+  <div id="board"></div>
+  <button id="confirmBtn" disabled onclick="confirmAccusation()">确认嫌疑人</button>
+</div>
+
+<div id="endingScreen" class="screen">
+  <div id="endLabel"></div>
+  <div id="endText"></div>
+  <button id="endBtn" onclick="restartGame()">重新开始</button>
+</div>
+
+<div id="mazeScreen" class="screen">
+  <div id="mazeContainer">
+    <h2 style="color:#00ffff;margin-bottom:15px">午夜走廊迷宫</h2>
+    <canvas id="mazeCanvas"></canvas>
+    <div id="mazeInfo">使用 WASD 或方向键移动 | 收集所有物品并找到出口</div>
+    <div id="mazeResult"></div>
+    <button id="mazeExitBtn" onclick="exitMaze()">放弃挑战</button>
+  </div>
+</div>
+
+<div id="adventureScreen" class="screen">
+  <div id="adventureContainer">
+    <h2 style="color:#ff00ff;margin-bottom:15px">404宿舍探索</h2>
+    <canvas id="adventureCanvas"></canvas>
+    <div id="adventureInfo">使用 WASD 或方向键移动 | 按 E 键与NPC交互</div>
+    <div id="adventureEvent"></div>
+    <button id="adventureExitBtn" onclick="exitAdventure()">返回走廊</button>
+  </div>
+</div>
+
+<div id="notebookModal">
+  <div id="notebook">
+    <h3>调查笔记</h3>
+    <div id="clueList"></div>
+    <button id="closeNote" onclick="closeNotebook()">关闭</button>
+  </div>
+</div>
+
+<div id="tools">
+  <button class="toolBtn" onclick="goTo('map')">🗺️</button>
+  <button class="toolBtn" onclick="goTo('investigate')">🔍</button>
+  <button class="toolBtn" onclick="openNotebook()">📒</button>
+</div>
+
+<script src="rpg-engine.js"></script>
+<script src="mini-game-engine.js"></script>
+<script src="pixel-maze.js"></script>
+<script src="adventure-map.js"></script>
+<script>
+const CASE_DATA={
+  locations:{
+    dorm404:{name:'404宿舍',speaker:'管理员',icon:'🏠'},
+    corridor:{name:'走廊',speaker:'???',icon:'🏃'},
+    guardroom:{name:'值班室',speaker:'老王',icon:'🛡️'},
+    rooftop:{name:'天台',speaker:'风',icon:'🌙'}
+  },
+  clues:{
+    diary:{title:'循环日记',text:'第42次循环记录。我发现时间在凌晨2:00永远会重置。有人在走廊里重复着同样的脚步声。'},
+    radio:{title:'广播录音',text:'午夜时分，走廊广播突然响起："欢迎来到第42次循环。要想离开，请找到那个不该存在的人。"'},
+    photo:{title:'褪色照片',text:'一张老旧照片，照片中有五个人，但其中一个人的脸被模糊处理了。背面写着："1999年，我们五人。"'},
+    keycard:{title:'失踪门卡',text:'一张属于404宿舍的门卡，但上面的名字被刮掉了。门卡还能正常使用。'},
+    letter:{title:'未寄出的信',text:'"对不起，我不该把你锁在门外。那天晚上的事，是我的错。——林晓"'},
+    calendar:{title:'圈红的日历',text:'日历上每个月的13号都被红笔圈出。今天正好是13号。'},
+    phone:{title:'破碎的手机',text:'一部被摔碎的手机，屏幕上显示着未发送的短信："别来找我，我已经不存在了。"'},
+    identity:{title:'隐藏身份',text:'调查发现，404宿舍原本应该有四个人，但记录中却有五个人的名字。第五个人的档案被刻意销毁了。'},
+    secret:{title:'隐藏线索',text:'你发现了一个隐藏的线索！火灾当晚，有人故意切断了消防通道的电源。'}
+  },
+  suspects:[
+    {id:'guard',label:'老王',desc:'宿舍楼管理员，在这里工作了20年'},
+    {id:'xiaoyu',label:'小雨',desc:'404宿舍学生，声称能听到奇怪的声音'},
+    {id:'linxiao',label:'林晓',desc:'404宿舍学生，性格孤僻，独来独往'},
+    {id:'ghost',label:'幽灵',desc:'那个"不该存在"的人'}
+  ],
+  endings:{
+    guard:{label:'结局：循环的守护者',cls:'normal',text:'老王是循环的守护者。他的女儿在1999年的那个夜晚死于宿舍火灾，他无法接受现实，用某种方法将时间永远停留在那一天。他不是凶手，只是一个悲伤的父亲。'},
+    xiaoyu:{label:'结局：迷失的灵魂',cls:'bad',text:'小雨其实是1999年火灾中的受害者之一。她的灵魂被困在宿舍楼中，不断重复着死亡的瞬间。你的到来打破了她的平静，循环再次开始。'},
+    linxiao:{label:'结局：真相大白',cls:'good',text:'林晓是真凶。1999年，她因为嫉妒室友，故意将室友锁在门外，导致对方在火灾中死亡。多年来，她一直被愧疚折磨，最终创造了这个循环来逃避现实。当你揭露真相时，循环终于结束。'},
+    ghost:{label:'结局：永远的循环',cls:'bad',text:'你选择了那个"不该存在"的人。但他只是循环的产物，是所有受害者怨念的集合。选择他，意味着你永远无法打破循环。'},
+    insane:{label:'结局：理智崩溃',cls:'bad',text:'你的理智已经完全崩溃。你再也分不清现实和幻觉，成为了这个循环的一部分，永远重复着同样的夜晚。'}
+  },
+  dialogue:{
+    dorm404:{
+      intro:{speaker:'管理员',text:'404宿舍，曾经发生过一起火灾。据说那天晚上，有一个人被锁在了门外……宿舍内部似乎还有未探索的区域。',choices:[{label:'查看宿舍内部',key:'diary',next:'inside'}, {label:'仔细观察房间（洞察检定）',key:'insight_check',next:'insight_roll', rpg:'insight', dc:15}, {label:'询问管理员',key:'identity',next:'ask_admin'}, {label:'深入探索宿舍（冒险地图）',key:'explore',next:'enter_adventure'}, {label:'离开',key:'return',next:'return'}]},
+      inside:{speaker:'你',text:'宿舍里弥漫着陈旧的气息。你在书桌抽屉里发现了一本日记，封面写着"循环记录"。',clue:'diary',sanity:-5, choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      insight_roll:{speaker:'你',text:'你仔细观察房间，发现地板上有一些奇怪的痕迹，像是有人反复走过。你还在书架后面发现了一个隐藏的暗格。',clue:'secret',sanity:-3, choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      ask_admin:{speaker:'管理员',text:'那是很久以前的事了……五个人住在这，火灾后只剩下四个。但奇怪的是，我总觉得宿舍里还有第五个人的存在。',clue:'identity',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      enter_adventure:{speaker:'你',text:'你推开宿舍的门，一股冰冷的气息扑面而来。房间比你想象的要大得多，似乎有多个房间相连。你决定仔细探索每一个角落。',sanity:-5,action:'start_adventure',choices:[]}
+    },
+    corridor:{
+      intro:{speaker:'???',text:'走廊里回荡着脚步声，但一个人也没有。墙上的时钟指向凌晨2:00，指针在微微颤抖。走廊尽头似乎有一条无尽的通道……',sanity:-5, choices:[{label:'倾听声音来源',key:'radio',next:'listen'}, {label:'鼓起勇气走向声音（勇气检定）',key:'courage_check',next:'courage_roll', rpg:'courage', dc:12}, {label:'检查墙上的日历',key:'calendar',next:'check_calendar'}, {label:'探索无尽走廊（迷宫挑战）',key:'maze',next:'enter_maze'}, {label:'离开',key:'return',next:'return'}]},
+      listen:{speaker:'你',text:'声音来自广播室。你找到了一盘磁带，播放后听到："欢迎来到第42次循环。要想离开，请找到那个不该存在的人。"',clue:'radio',sanity:-8, choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      courage_roll:{speaker:'你',text:'你鼓起勇气走向声音来源。在走廊尽头，你看到一个模糊的人影一闪而过。那个人影的样子……和你很像。',clue:'identity',sanity:-10, choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      check_calendar:{speaker:'你',text:'墙上的日历已经泛黄，但每个月的13号都被红笔圈出。今天正好是13号。',clue:'calendar',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      enter_maze:{speaker:'你',text:'你踏入了走廊尽头的黑暗通道。周围的墙壁开始扭曲变形，时钟的滴答声变得越来越快……你发现自己进入了一个无尽的迷宫。',sanity:-8,action:'start_maze',choices:[]}
+    },
+    guardroom:{
+      intro:{speaker:'老王',text:'小伙子，这么晚还在外面？这里可不太平啊。尤其是今晚……',choices:[{label:'询问关于火灾的事',key:'photo',next:'fire'}, {label:'仔细观察老王（洞察检定）',key:'insight_guard',next:'insight_guard_roll', rpg:'insight', dc:18}, {label:'询问循环的事',key:'keycard',next:'loop'}, {label:'离开',key:'return',next:'return'}]},
+      fire:{speaker:'老王',text:'那场火灾……我永远忘不了。五个女孩子，就这么没了一个。但奇怪的是，第二天早上，我明明看到了五个人从宿舍里走出来……',clue:'photo',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      insight_guard_roll:{speaker:'你',text:'你注意到老王的手在颤抖，他的眼睛里充满了恐惧。他在隐瞒什么……而且，你闻到他身上有一股淡淡的烧焦味。',clue:'secret',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      loop:{speaker:'老王',text:'循环？你也发现了？每次到凌晨2:00，一切都会重来。我已经经历了无数次……哦，对了，我在走廊捡到一张门卡，上面的名字被刮掉了。',clue:'keycard',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    },
+    rooftop:{
+      intro:{speaker:'风',text:'天台的门竟然开着。你走上去，看到一个人影站在栏杆边。夜风吹得你脊背发凉。',sanity:-5, choices:[{label:'走近那个人',key:'letter',next:'approach'}, {label:'鼓起勇气大声质问（勇气检定）',key:'courage_roof',next:'courage_roof_roll', rpg:'courage', dc:15}, {label:'检查天台角落',key:'phone',next:'corner'}, {label:'离开',key:'return',next:'return'}]},
+      approach:{speaker:'???',text:'"你来了。"那个人转过身，是林晓。"我等这一刻很久了。这一切都是我的错……"她递给你一封信。',clue:'letter',choices:[{label:'继续对话',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      courage_roof_roll:{speaker:'你',text:'你鼓起勇气大声质问。林晓的表情变得扭曲："你以为你能打破这个循环？你和我一样，都是被困在这里的囚徒！"她突然消失了，只留下一封信。',clue:'letter',sanity:-8, choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      corner:{speaker:'你',text:'天台角落有一部被摔碎的手机。屏幕上显示着一条未发送的短信："别来找我，我已经不存在了。"',clue:'phone',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+    }
+  }
+};
+
+let collected=new Set(),staticLevel=0,selectedSuspect=null,currentLocation='',currentSpeaker='',typing=null;
+let charPoints=10,charInsight=10,charCourage=10;
+
+function adjustStat(stat, delta){
+  if(delta>0 && charPoints<=0) return;
+  if(delta<0){
+    if(stat==='insight' && charInsight<=10) return;
+    if(stat==='courage' && charCourage<=10) return;
+  }
+  if(stat==='insight'){
+    charInsight+=delta;
+    document.getElementById('statInsight').textContent=charInsight;
+  }else{
+    charCourage+=delta;
+    document.getElementById('statCourage').textContent=charCourage;
+  }
+  charPoints-=delta;
+  document.getElementById('pointsLeft').textContent='剩余点数: '+charPoints;
+}
+
+function confirmChar(){
+  RPG.init(charInsight, charCourage);
+  updateRpgUI();
+  startGame();
+}
+
+function updateRpgUI(){
+  document.getElementById('rpgInsight').textContent=RPG.stats.insight;
+  document.getElementById('rpgCourage').textContent=RPG.stats.courage;
+  document.getElementById('rpgSanity').textContent=RPG.stats.sanity;
+  document.getElementById('sanityFill').style.width=RPG.stats.sanity+'%';
+  const level=RPG.getSanityLevel();
+  if(level==='normal') document.getElementById('sanityFill').style.background='#00ff00';
+  else if(level==='low') document.getElementById('sanityFill').style.background='#ffff00';
+  else if(level==='critical') document.getElementById('sanityFill').style.background='#ff8800';
+  else document.getElementById('sanityFill').style.background='#ff0000';
+}
+
+window.rpgInsanityCallback=function(){
+  RPG.saveEnding('case01', 'insane');
+  document.getElementById('endLabel').textContent=CASE_DATA.endings.insane.label;
+  document.getElementById('endLabel').className='end-label '+CASE_DATA.endings.insane.cls;
+  document.getElementById('endText').textContent=CASE_DATA.endings.insane.text;
+  goTo('ending');
+};
+
+function startGame(){
+  collected=new Set();staticLevel=0;selectedSuspect=null;
+  document.getElementById('clueCount').textContent='0';
+  renderMap();goTo('map');
+}
+function goTo(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(screen+'Screen').classList.add('active');
+  if(screen==='investigate') renderBoard();
+}
+function renderMap(){
+  const grid=document.getElementById('mapGrid');grid.innerHTML='';
+  Object.keys(CASE_DATA.locations).forEach(key=>{
+    const loc=CASE_DATA.locations[key];
+    const div=document.createElement('div');
+    div.className='map-cell';
+    div.innerHTML=`<div class="map-cell-icon">${loc.icon}</div><div class="map-cell-name">${loc.name}</div><div class="map-cell-desc">${loc.speaker}</div>`;
+    div.onclick=()=>enterLocation(key);
+    grid.appendChild(div);
+  });
+}
+function enterLocation(id){
+  currentLocation=id;
+  const loc=CASE_DATA.locations[id];
+  document.getElementById('locationName').textContent=loc.name;
+  document.getElementById('speakerName').textContent=loc.speaker;
+  goTo('story');renderNode('intro');
+}
+function renderNode(key){
+  const node=CASE_DATA.dialogue[currentLocation][key];
+  if(!node||node.next==='return'){goTo('map');return}
+  clearInterval(typing);document.getElementById('dialogueText').innerHTML='';
+  document.getElementById('rollResult').style.display='none';
+  
+  if(node.action==='start_maze'){
+    startMazeGame();
+    return;
+  }
+  if(node.action==='start_adventure'){
+    startAdventureGame();
+    return;
+  }
+  
+  if(node.rpg){
+    const success=node.rpg==='insight'?RPG.checkInsight(node.dc):RPG.checkCourage(node.dc);
+    showRollResult(success, node.rpg, node.dc);
+    if(!success){
+      typeText('你的检定失败了，无法获得额外线索。',()=>renderChoices(key));
+      return;
+    }
+  }
+  
+  typeText(node.text,()=>{
+    if(node.sanity){
+      RPG.loseSanity(node.sanity);
+      updateRpgUI();
+    }
+    if(node.clue){
+      collected.add(node.clue);
+      document.getElementById('clueCount').textContent=collected.size;
+    }
+    renderChoices(key);
+  });
+}
+
+function showRollResult(success, stat, dc){
+  const el=document.getElementById('rollResult');
+  el.textContent=(success?'✓ 成功':'✗ 失败')+' - '+stat+'检定 (DC:'+dc+')';
+  el.className=success?'success':'fail';
+  el.style.display='block';
+}
+
+function typeText(text,cb){
+  const el=document.getElementById('dialogueText');let i=0;
+  el.innerHTML='<span id="typed"></span><span class="cursor"></span>';
+  const typedEl=document.getElementById('typed');
+  typing=setInterval(()=>{typedEl.textContent+=text[i];i++;if(i>=text.length){clearInterval(typing);if(cb)cb()}},22);
+}
+function renderChoices(key){
+  const wrap=document.getElementById('choicesWrap');wrap.innerHTML='';
+  const node=CASE_DATA.dialogue[currentLocation][key];
+  if(!node.choices){
+    const b=document.createElement('button');b.className='choice return';b.textContent='返回地图';b.onclick=()=>goTo('map');wrap.appendChild(b);return;
+  }
+  node.choices.forEach(c=>{
+    const b=document.createElement('button');
+    if(c.key==='return'){b.className='choice return';b.textContent=c.label;b.onclick=()=>goTo('map')}
+    else if(c.key==='continue'){b.className='choice';b.textContent=c.label;b.onclick=()=>renderNode('intro')}
+    else{
+      const done=collected.has(c.key);
+      b.className='choice'+(done?' done':'')+(c.rpg?' rpg':'');
+      b.textContent=c.label+(c.rpg?' ('+c.rpg+'检定)':'');
+      b.onclick=()=>{if(!done)renderNode(c.next)};
+    }
+    wrap.appendChild(b);
+  });
+}
+function openNotebook(){
+  const list=document.getElementById('clueList');
+  if(collected.size===0){list.innerHTML='<div class="empty-note">尚未记录任何线索……</div>'}
+  else{
+    list.innerHTML='';
+    collected.forEach(k=>{
+      const c=CASE_DATA.clues[k];
+      if(c){list.innerHTML+=`<div class="clue-card"><h4>${c.title}</h4><p>${c.text}</p></div>`}
+    });
+  }
+  document.getElementById('notebookModal').classList.add('active');
+}
+function closeNotebook(){document.getElementById('notebookModal').classList.remove('active')}
+function renderBoard(){
+  const board=document.getElementById('board');document.querySelectorAll('.node').forEach(n=>n.remove());
+  const CLUE_POS=[{x:'12%',y:'15%'},{x:'82%',y:'15%'},{x:'12%',y:'78%'},{x:'82%',y:'78%'},{x:'8%',y:'50%'},{x:'88%',y:'50%'},{x:'48%',y:'85%'}];
+  const SUSPECT_POS=[{x:'3%',y:'35%'},{x:'90%',y:'35%'},{x:'45%',y:'8%'},{x:'45%',y:'75%'}];
+  Array.from(collected).forEach((k,i)=>{
+    const c=CASE_DATA.clues[k];if(c){
+      const div=document.createElement('div');div.className='node clue';
+      div.style.left=CLUE_POS[i%CLUE_POS.length].x;div.style.top=CLUE_POS[i%CLUE_POS.length].y;
+      div.textContent=c.title;board.appendChild(div);
+    }
+  });
+  CASE_DATA.suspects.forEach((s,i)=>{
+    const div=document.createElement('div');div.className='node suspect';
+    div.style.left=SUSPECT_POS[i].x;div.style.top=SUSPECT_POS[i].y;
+    div.textContent=s.label;div.onclick=()=>selectSuspect(s.id,div);board.appendChild(div);
+  });
+}
+function selectSuspect(id,el){
+  document.querySelectorAll('.node.suspect').forEach(n=>n.classList.remove('selected'));
+  el.classList.add('selected');selectedSuspect=id;
+  document.getElementById('confirmBtn').disabled=false;
+}
+function confirmAccusation(){
+  const e=CASE_DATA.endings[selectedSuspect];
+  if(e){
+    RPG.saveEnding('case01', selectedSuspect);
+    document.getElementById('endLabel').textContent=e.label;
+    document.getElementById('endLabel').className='end-label '+e.cls;
+    document.getElementById('endText').textContent=e.text;
+    goTo('ending');
+  }
+}
+function restartGame(){location.href='case01.html'}
+
+const MAZE_MAP = [
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+  [1,0,1,0,1,0,1,1,1,1,0,1,0,1,1,1,0,1],
+  [1,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1],
+  [1,0,1,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1],
+  [1,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+  [1,1,1,1,1,1,0,1,0,1,1,1,0,1,1,1,1,1],
+  [1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,1],
+  [1,0,1,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1],
+  [1,0,1,3,0,0,0,1,0,0,0,0,0,0,0,1,0,1],
+  [1,0,1,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1],
+  [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1],
+  [1,1,1,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1],
+  [1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,3,1],
+  [1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+
+function startMazeGame(){
+  document.getElementById('mazeResult').style.display='none';
+  document.getElementById('mazeResult').className='';
+  
+  PixelMaze.init('mazeCanvas', MAZE_MAP, {
+    timeLimit: 60,
+    onComplete: handleMazeComplete,
+    onItemCollect: handleMazeItemCollect
+  });
+  
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('mazeScreen').classList.add('active');
+  
+  PixelMaze.start();
+}
+
+function exitMaze(){
+  PixelMaze.stop();
+  RPG.loseSanity(10);
+  updateRpgUI();
+  goTo('map');
+}
+
+function handleMazeComplete(success, items){
+  const resultEl = document.getElementById('mazeResult');
+  resultEl.style.display='block';
+  
+  if(success){
+    resultEl.className='success';
+    resultEl.textContent='✓ 迷宫挑战成功！你找到了隐藏的线索："循环的钥匙"';
+    
+    collected.add('maze_key');
+    document.getElementById('clueCount').textContent=collected.size;
+    
+    if(!CASE_DATA.clues['maze_key']){
+      CASE_DATA.clues['maze_key']={
+        title:'循环的钥匙',
+        text:'你在迷宫深处发现了一把古老的铜钥匙。钥匙上刻着奇怪的符号，似乎能打开某个特殊的门。这把钥匙是打破循环的关键。'
+      };
+    }
+  } else {
+    resultEl.className='fail';
+    resultEl.textContent='✗ 时间耗尽！你迷失在无尽走廊中……';
+    RPG.loseSanity(15);
+    updateRpgUI();
+  }
+  
+  setTimeout(()=>{
+    goTo('map');
+  }, 2000);
+}
+
+function handleMazeItemCollect(item){
+  RPG.loseSanity(2);
+  updateRpgUI();
+}
+
+const ADVENTURE_MAP = [
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,2,10,10,1,10,10,10,1,10,10,10,1,10,10,10,10,10,10,1],
+  [1,10,3,10,1,10,4,10,1,10,10,10,1,10,10,10,10,10,10,1],
+  [1,10,10,10,1,10,10,10,1,10,10,10,1,10,10,10,10,10,10,1],
+  [1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,10,1,1],
+  [1,12,12,10,0,0,0,0,0,5,5,0,0,0,0,0,0,10,12,1],
+  [1,12,12,10,0,0,0,0,0,1,1,0,0,0,0,0,0,10,12,1],
+  [1,12,12,10,0,0,0,0,0,1,1,0,0,0,3,0,0,0,10,12,1],
+  [1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,10,1,1],
+  [1,11,11,11,1,11,11,11,1,11,11,11,1,11,11,11,11,11,11,1],
+  [1,11,11,11,1,11,11,11,1,11,11,11,1,11,11,11,11,11,11,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+
+function startAdventureGame(){
+  document.getElementById('adventureEvent').style.display='none';
+  document.getElementById('adventureEvent').className='';
+  
+  AdventureMap.init('adventureCanvas', ADVENTURE_MAP, {
+    onRoomEnter: handleAdventureRoomEnter,
+    onItemCollect: handleAdventureItemCollect,
+    onNpcInteract: handleAdventureNpcInteract
+  });
+  
+  AdventureMap.setRoomName(10, '卧室区');
+  AdventureMap.setRoomName(11, '休息区');
+  AdventureMap.setRoomName(12, '神秘区域');
+  AdventureMap.setNpcName('npc_6_2', '林晓的残影');
+  
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('adventureScreen').classList.add('active');
+  
+  AdventureMap.start();
+}
+
+function exitAdventure(){
+  AdventureMap.stop();
+  RPG.loseSanity(5);
+  updateRpgUI();
+  goTo('map');
+}
+
+function handleAdventureRoomEnter(room){
+  const eventEl = document.getElementById('adventureEvent');
+  eventEl.className='room';
+  eventEl.style.display='block';
+  
+  const messages = {
+    10: '你进入了卧室区。这里有四张床位，但其中一张似乎从未被使用过……',
+    11: '你进入了休息区。一张老旧的桌子上放着未完成的拼图……',
+    12: '你进入了神秘区域。这里的空气异常冰冷，墙上画满了奇怪的符号。'
+  };
+  
+  eventEl.textContent = messages[room.id] || `你进入了房间 ${room.id}`;
+  
+  if(room.id === 12) {
+    RPG.loseSanity(5);
+    updateRpgUI();
+  }
+}
+
+function handleAdventureItemCollect(item){
+  const eventEl = document.getElementById('adventureEvent');
+  eventEl.className='item';
+  eventEl.style.display='block';
+  
+  if(item.id === 'item_2_2'){
+    eventEl.textContent='你发现了一张旧照片！背面写着："我们五人，永远在一起。"';
+    collected.add('old_photo');
+    CASE_DATA.clues['old_photo']={
+      title:'五人合照',
+      text:'一张褪色的照片，五个女孩站在一起。但第五个人的脸被模糊处理了。'
+    };
+  } else if(item.id === 'item_7_14'){
+    eventEl.textContent='你发现了一本隐藏的笔记！里面记录着关于循环的研究……';
+    collected.add('hidden_note');
+    CASE_DATA.clues['hidden_note']={
+      title:'循环研究笔记',
+      text:'有人一直在研究这个循环。笔记中提到："要打破循环，必须找到那个被遗忘的人。"'
+    };
+  }
+  
+  document.getElementById('clueCount').textContent=collected.size;
+  RPG.loseSanity(3);
+  updateRpgUI();
+}
+
+function handleAdventureNpcInteract(npc){
+  const eventEl = document.getElementById('adventureEvent');
+  eventEl.className='npc';
+  eventEl.style.display='block';
+  
+  if(npc.id === 'npc_6_2'){
+    eventEl.textContent='林晓的残影说道："你终于来了……我一直在等你。记住，真相就在那扇门后面。"';
+    collected.add('ghost_hint');
+    CASE_DATA.clues['ghost_hint']={
+      title:'残影的提示',
+      text:'林晓的残影告诉你，真相就在某个隐藏的门后面。她似乎在指引你寻找什么。'
+    };
+    document.getElementById('clueCount').textContent=collected.size;
+    RPG.loseSanity(8);
+    updateRpgUI();
+  }
+}
+</script>
+</body>
+</html>

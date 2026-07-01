@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>零号档案 - 档案馆</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;min-height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff}
+#header{text-align:center;padding:30px;background:linear-gradient(180deg,rgba(0,255,255,0.1),transparent)}
+#header h1{font-size:32px;color:#00ffff;text-shadow:0 0 30px rgba(0,255,255,0.8)}
+#header p{color:rgba(255,255,255,0.5);margin-top:10px}
+#progressBar{max-width:600px;margin:20px auto;padding:20px;border:1px solid rgba(0,255,255,0.3);border-radius:8px;background:rgba(0,255,255,0.03)}
+.progress-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.progress-label{color:rgba(255,255,255,0.7)}
+.progress-value{color:#00ffff;font-weight:bold}
+.progress-bar{height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:#00ffff;transition:width 0.5s}
+#casesGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;padding:30px;max-width:1200px;margin:0 auto}
+.case-card{border:1px solid rgba(0,255,255,0.2);border-radius:8px;padding:20px;background:rgba(0,0,0,0.4);transition:all 0.3s}
+.case-card:hover{border-color:#00ffff;box-shadow:0 0 20px rgba(0,255,255,0.2)}
+.case-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.case-number{font-size:24px;color:#00ffff;font-weight:bold}
+.case-title{font-size:16px;color:rgba(255,255,255,0.8)}
+.case-status{font-size:12px;padding:3px 8px;border-radius:4px}
+.case-status.locked{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.4)}
+.case-status.in-progress{background:rgba(255,255,0,0.1);color:#ffff00}
+.case-status.completed{background:rgba(0,255,0,0.1);color:#00ff00}
+.case-status.true-ending{background:rgba(255,0,255,0.1);color:#ff00ff}
+.endings-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ending-item{padding:10px;border-radius:4px;font-size:12px;text-align:center;transition:all 0.2s}
+.ending-item.locked{background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.3);border:1px dashed rgba(255,255,255,0.1)}
+.ending-item.unlocked{border:1px solid rgba(0,255,255,0.3)}
+.ending-item.good{background:rgba(0,255,0,0.1);color:#00ff00}
+.ending-item.bad{background:rgba(255,0,0,0.1);color:#ff0000}
+.ending-item.normal{background:rgba(255,255,0,0.1);color:#ffff00}
+.ending-item.hidden{background:rgba(255,0,255,0.1);color:#ff00ff}
+#hiddenTruth{display:none;margin:30px auto;padding:30px;border:2px solid #ff00ff;border-radius:12px;background:rgba(255,0,255,0.1);max-width:800px;text-align:center}
+#hiddenTruth.active{display:block}
+#hiddenTruth h2{color:#ff00ff;font-size:28px;margin-bottom:20px;text-shadow:0 0 30px rgba(255,0,255,0.8)}
+#hiddenTruth p{color:rgba(255,255,255,0.9);line-height:1.8;font-size:16px}
+#backBtn{position:fixed;top:20px;left:20px;padding:10px 20px;background:none;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;font-size:12px;border-radius:4px}
+#backBtn:hover{color:#fff;border-color:#fff}
+#clearBtn{position:fixed;top:20px;right:20px;padding:10px 20px;background:none;border:1px solid rgba(255,0,0,0.3);color:rgba(255,0,0,0.6);font-family:inherit;cursor:pointer;font-size:12px;border-radius:4px}
+#clearBtn:hover{color:#ff0000;border-color:#ff0000}
+</style>
+</head>
+<body>
+<button id="backBtn" onclick="location.href='main.html'">返回主菜单</button>
+<button id="clearBtn" onclick="clearArchive()">清除存档</button>
+
+<div id="header">
+  <h1>📁 档案馆</h1>
+  <p>记录你的调查历程与所有结局</p>
+</div>
+
+<div id="progressBar">
+  <div class="progress-row">
+    <span class="progress-label">已完成案卷</span>
+    <span class="progress-value" id="completedCases">0/5</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="caseProgress"></div></div>
+  
+  <div class="progress-row">
+    <span class="progress-label">已达成结局</span>
+    <span class="progress-value" id="totalEndings">0/25</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="endingProgress"></div></div>
+  
+  <div class="progress-row">
+    <span class="progress-label">真结局收集</span>
+    <span class="progress-value" id="trueEndings">0/5</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="trueProgress"></div></div>
+</div>
+
+<div id="casesGrid"></div>
+
+<div id="hiddenTruth">
+  <h2>🔮 终极真相</h2>
+  <p>恭喜你发现了所有真结局！</p>
+  <p style="margin-top:15px">这五个案件背后隐藏着一个更大的秘密。1999年的火灾并非意外，而是一场献祭仪式的一部分。五个受害者的灵魂被困在循环中，等待有人来解开真相。当你收集完所有真结局时，你发现了一个惊人的事实：你自己，也是这个循环的一部分。你的每一次选择，都在改变着这个世界的命运……</p>
+</div>
+
+<script src="rpg-engine.js"></script>
+<script>
+const CASE_INFO = {
+  case01: { title: '零时循环', endings: [
+    { id: 'linxiao', label: '真相大白', type: 'good' },
+    { id: 'guard', label: '循环的守护者', type: 'normal' },
+    { id: 'xiaoyu', label: '迷失的灵魂', type: 'bad' },
+    { id: 'ghost', label: '永远的循环', type: 'bad' },
+    { id: 'insane', label: '理智崩溃', type: 'hidden' }
+  ]},
+  case02: { title: '雾隐旅馆', endings: [
+    { id: 'true', label: '真结局', type: 'good' },
+    { id: 'bad1', label: '结局二', type: 'bad' },
+    { id: 'bad2', label: '结局三', type: 'bad' },
+    { id: 'normal', label: '普通结局', type: 'normal' },
+    { id: 'hidden', label: '隐藏结局', type: 'hidden' }
+  ]},
+  case03: { title: '深渊回响', endings: [
+    { id: 'true', label: '真结局', type: 'good' },
+    { id: 'bad1', label: '结局二', type: 'bad' },
+    { id: 'bad2', label: '结局三', type: 'bad' },
+    { id: 'normal', label: '普通结局', type: 'normal' },
+    { id: 'hidden', label: '隐藏结局', type: 'hidden' }
+  ]},
+  case04: { title: '记忆碎片', endings: [
+    { id: 'true', label: '真结局', type: 'good' },
+    { id: 'bad1', label: '结局二', type: 'bad' },
+    { id: 'bad2', label: '结局三', type: 'bad' },
+    { id: 'normal', label: '普通结局', type: 'normal' },
+    { id: 'hidden', label: '隐藏结局', type: 'hidden' }
+  ]},
+  case05: { title: '最终审判', endings: [
+    { id: 'true', label: '真结局', type: 'good' },
+    { id: 'bad1', label: '结局二', type: 'bad' },
+    { id: 'bad2', label: '结局三', type: 'bad' },
+    { id: 'normal', label: '普通结局', type: 'normal' },
+    { id: 'hidden', label: '隐藏结局', type: 'hidden' }
+  ]}
+};
+
+const CASE_NUMBERS = {
+  case01: '01',
+  case02: '02',
+  case03: '03',
+  case04: '04',
+  case05: '05'
+};
+
+function renderArchive(){
+  const archive = RPG.getArchive();
+  const progress = RPG.getProgress();
+  
+  updateProgress(progress);
+  renderCases(archive);
+  
+  if(progress.allTrueEndings){
+    document.getElementById('hiddenTruth').classList.add('active');
+  }
+}
+
+function updateProgress(progress){
+  document.getElementById('completedCases').textContent = `${progress.completedCases}/${progress.totalCases}`;
+  document.getElementById('caseProgress').style.width = `${(progress.completedCases / progress.totalCases) * 100}%`;
+  
+  document.getElementById('totalEndings').textContent = `${progress.totalEndings}/25`;
+  document.getElementById('endingProgress').style.width = `${(progress.totalEndings / 25) * 100}%`;
+  
+  document.getElementById('trueEndings').textContent = `${progress.trueEndings}/5`;
+  document.getElementById('trueProgress').style.width = `${(progress.trueEndings / 5) * 100}%`;
+}
+
+function renderCases(archive){
+  const grid = document.getElementById('casesGrid');
+  grid.innerHTML = '';
+  
+  Object.keys(CASE_INFO).forEach(caseId => {
+    const caseData = CASE_INFO[caseId];
+    const caseEndings = archive[caseId] || [];
+    const hasEndings = caseEndings.length > 0;
+    const hasTrueEnding = caseEndings.includes('true') || (caseId === 'case01' && caseEndings.includes('linxiao'));
+    
+    const card = document.createElement('div');
+    card.className = 'case-card';
+    
+    let statusClass = 'locked';
+    let statusText = '未解锁';
+    if(hasTrueEnding){
+      statusClass = 'true-ending';
+      statusText = '真结局达成';
+    } else if(hasEndings){
+      statusClass = 'in-progress';
+      statusText = '进行中';
+    }
+    
+    let endingsHtml = '';
+    caseData.endings.forEach(ending => {
+      const isUnlocked = caseEndings.includes(ending.id);
+      const cls = isUnlocked ? `unlocked ${ending.type}` : 'locked';
+      const text = isUnlocked ? ending.label : '???';
+      endingsHtml += `<div class="ending-item ${cls}">${text}</div>`;
+    });
+    
+    card.innerHTML = `
+      <div class="case-header">
+        <div><span class="case-number">${CASE_NUMBERS[caseId]}</span> <span class="case-title">${caseData.title}</span></div>
+        <div class="case-status ${statusClass}">${statusText}</div>
+      </div>
+      <div class="endings-list">${endingsHtml}</div>
+    `;
+    
+    grid.appendChild(card);
+  });
+}
+
+function clearArchive(){
+  if(confirm('确定要清除所有存档吗？这将删除所有结局记录。')){
+    RPG.clearArchive();
+    location.reload();
+  }
+}
+
+renderArchive();
+</script>
+</body>
+</html>
