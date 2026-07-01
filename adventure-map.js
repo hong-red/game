@@ -84,7 +84,7 @@ const AdventureMap = {
   },
   
   update(delta) {
-    const speed = 120;
+    const speed = 5;
     let dx = 0, dy = 0;
     
     if(this.engine.isKeyPressed('w') || this.engine.isKeyPressed('arrowup')) dy = -1;
@@ -93,16 +93,22 @@ const AdventureMap = {
     if(this.engine.isKeyPressed('d') || this.engine.isKeyPressed('arrowright')) dx = 1;
     
     if(dx !== 0 || dy !== 0) {
-      const targetX = this.player.x + dx * speed * delta;
-      const targetY = this.player.y + dy * speed * delta;
-      const tileX = Math.round(targetX);
-      const tileY = Math.round(targetY);
+      const moveAmount = speed * delta;
+      const targetX = this.player.x + dx * moveAmount;
+      const targetY = this.player.y + dy * moveAmount;
+      const currentTileX = Math.floor(this.player.x);
+      const currentTileY = Math.floor(this.player.y);
+      const nextTileX = currentTileX + dx;
+      const nextTileY = currentTileY + dy;
       
-      if(this.isWalkable(tileX, tileY)) {
+      if(this.isWalkable(nextTileX, nextTileY)) {
         this.player.x = targetX;
         this.player.y = targetY;
         
-        const newRoom = this.findRoomAt(tileX, tileY);
+        const newTileX = Math.round(this.player.x);
+        const newTileY = Math.round(this.player.y);
+        
+        const newRoom = this.findRoomAt(newTileX, newTileY);
         if(newRoom && newRoom.id !== this.currentRoom?.id) {
           this.currentRoom = newRoom;
           if(!this.visitedRooms.includes(newRoom.id)) {
