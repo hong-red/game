@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -6,98 +7,252 @@
 <title>零号档案 - 雾隐旅馆</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff}
-.screen{display:none;width:100%;height:100%;flex-direction:column}
-.screen.active{display:flex}
-#titleScreen{justify-content:center;align-items:center;text-align:center}
-#titleScreen h1{font-size:36px;color:#00ffff;text-shadow:0 0 20px rgba(0,255,255,0.8)}
-#titleScreen p{margin:20px 0;color:rgba(255,255,255,0.6);max-width:600px}
-#titleScreen button{padding:15px 40px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;font-size:16px;cursor:pointer;margin-top:30px}
-#titleScreen button:hover{background:rgba(0,255,255,0.1);box-shadow:0 0 20px rgba(0,255,255,0.3)}
-#mapScreen{padding:20px}
-#mapHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-#mapTitle{font-size:24px;color:#00ffff}
-#mapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
-.map-cell{border:1px solid rgba(0,255,255,0.3);padding:15px;border-radius:8px;cursor:pointer;text-align:center;background:rgba(0,255,255,0.03)}
-.map-cell:hover{border-color:#00ffff;background:rgba(0,255,255,0.08)}
-.map-cell-icon{font-size:30px;margin-bottom:8px}
-.map-cell-name{font-size:14px;color:#00ffff}
+html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff;overflow-x:hidden}
+
+/* 背景粒子动画 - 雾隐旅馆用雾气效果 */
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at 30% 40%,rgba(200,200,255,0.03) 0%,transparent 60%),radial-gradient(ellipse at 70% 60%,rgba(255,200,200,0.02) 0%,transparent 50%);pointer-events:none;z-index:0}
+#particles{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.particle{position:absolute;width:4px;height:4px;background:rgba(200,200,255,0.15);border-radius:50%;animation:fogFloat linear infinite}
+@keyframes fogFloat{0%{transform:translateX(-20vw) scale(0.5);opacity:0}10%{opacity:0.4}90%{opacity:0.4}100%{transform:translateX(120vw) scale(1.5);opacity:0}}
+
+/* 屏幕切换 */
+.screen{display:none;width:100%;height:100%;flex-direction:column;position:relative;z-index:1;opacity:0;transition:opacity 0.4s ease}
+.screen.active{display:flex;opacity:1;animation:screenIn 0.5s ease forwards}
+@keyframes screenIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+
+/* 标题画面 */
+#titleScreen{justify-content:center;align-items:center;text-align:center;background:linear-gradient(180deg,rgba(200,200,255,0.05),transparent 60%);padding:20px}
+#titleScreen h1{font-size:42px;color:#b8b8ff;text-shadow:0 0 40px rgba(180,180,255,0.5),0 0 80px rgba(180,180,255,0.2);letter-spacing:4px;animation:glowPulse 3s ease-in-out infinite}
+@keyframes glowPulse{0%,100%{text-shadow:0 0 40px rgba(180,180,255,0.5),0 0 80px rgba(180,180,255,0.2)}50%{text-shadow:0 0 60px rgba(180,180,255,0.7),0 0 120px rgba(180,180,255,0.3)}}
+#titleScreen h1::after{content:'_';animation:cursorBlink 1s infinite}
+@keyframes cursorBlink{0%,50%{opacity:1}51%,100%{opacity:0}}
+#titleScreen p{margin:20px 0;color:rgba(255,255,255,0.5);max-width:600px;line-height:1.8;font-size:14px}
+#titleBtn{padding:15px 50px;background:linear-gradient(135deg,rgba(180,180,255,0.1),rgba(180,180,255,0.05));border:1px solid #b8b8ff;color:#b8b8ff;font-family:inherit;font-size:16px;cursor:pointer;margin-top:30px;letter-spacing:2px;transition:all 0.3s;position:relative;overflow:hidden}
+#titleBtn:hover{background:rgba(180,180,255,0.15);box-shadow:0 0 30px rgba(180,180,255,0.3);transform:translateY(-2px)}
+
+/* 创建角色 */
+#charScreen{justify-content:center;align-items:center;text-align:center;padding:20px}
+#charCard{background:linear-gradient(135deg,rgba(180,180,255,0.05),rgba(255,180,180,0.05));border:1px solid rgba(180,180,255,0.2);border-radius:16px;padding:40px;max-width:420px;width:100%;backdrop-filter:blur(10px)}
+#charScreen h2{font-size:28px;color:#b8b8ff;margin-bottom:10px;text-shadow:0 0 20px rgba(180,180,255,0.5)}
+.stat-row{display:flex;justify-content:center;align-items:center;gap:15px;margin:15px 0;padding:10px;border-radius:8px;background:rgba(180,180,255,0.03);border:1px solid transparent;transition:all 0.3s}
+.stat-row:hover{border-color:rgba(180,180,255,0.1);background:rgba(180,180,255,0.06)}
+.stat-label{font-size:14px;color:rgba(255,255,255,0.7);width:60px}
+.stat-value{font-size:28px;color:#b8b8ff;font-weight:bold;width:40px;font-variant-numeric:tabular-nums}
+.stat-btn{width:38px;height:38px;background:none;border:1px solid rgba(180,180,255,0.4);color:#b8b8ff;font-size:18px;cursor:pointer;border-radius:6px;transition:all 0.2s}
+.stat-btn:hover{border-color:#b8b8ff;background:rgba(180,180,255,0.1)}
+.stat-btn:disabled{opacity:0.2;cursor:not-allowed}
+#pointsLeft{font-size:16px;color:#ff88ff;margin:20px 0 10px;text-shadow:0 0 10px rgba(255,136,255,0.3);font-weight:bold}
+#charConfirmBtn{padding:15px 50px;background:linear-gradient(135deg,rgba(180,180,255,0.1),rgba(255,180,180,0.05));border:1px solid #b8b8ff;color:#b8b8ff;font-family:inherit;font-size:16px;cursor:pointer;letter-spacing:2px;transition:all 0.3s;margin-top:10px}
+#charConfirmBtn:hover{background:rgba(180,180,255,0.15);box-shadow:0 0 25px rgba(180,180,255,0.3)}
+
+/* 地图画面 */
+#mapScreen{padding:20px;background:linear-gradient(180deg,rgba(180,180,255,0.02),transparent)}
+#mapHeader{display:flex;flex-direction:column;align-items:center;margin-bottom:20px;gap:10px;width:100%}
+#mapTitle{font-size:24px;color:#b8b8ff;text-shadow:0 0 15px rgba(180,180,255,0.3);letter-spacing:2px;text-align:center;width:100%}
+#rpgBar{display:flex;flex-wrap:wrap;gap:15px;font-size:12px;color:rgba(255,255,255,0.6);align-items:center;justify-content:center;width:100%}
+#rpgBar span{display:flex;align-items:center;gap:4px}
+.rpg-stat{color:#b8b8ff;font-weight:bold}
+.rpg-stat.courage{color:#ff88ff}
+.sanity-wrap{display:flex;align-items:center;gap:6px}
+#sanityBar{width:120px;height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden}
+#sanityFill{height:100%;background:linear-gradient(90deg,#ff0000,#ffff00,#00ff00);transition:width 0.4s ease;border-radius:4px}
+#clueCountBadge{display:inline-flex;align-items:center;gap:4px;background:rgba(180,180,255,0.1);border:1px solid rgba(180,180,255,0.3);padding:4px 12px;border-radius:20px;font-size:12px;color:#b8b8ff}
+#mapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;max-width:800px;margin:0 auto}
+.map-cell{border:1px solid rgba(180,180,255,0.15);padding:20px 15px;border-radius:12px;cursor:pointer;text-align:center;background:linear-gradient(135deg,rgba(180,180,255,0.03),transparent);transition:all 0.3s;position:relative;overflow:hidden}
+.map-cell::before{content:'';position:absolute;top:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,#b8b8ff,transparent);transform:translateX(-100%);transition:transform 0.5s}
+.map-cell:hover::before{transform:translateX(100%)}
+.map-cell:hover{border-color:rgba(180,180,255,0.4);background:rgba(180,180,255,0.06);transform:translateY(-3px);box-shadow:0 8px 25px rgba(180,180,255,0.1)}
+.map-cell:active{transform:translateY(-1px)}
+.map-cell-icon{font-size:32px;margin-bottom:10px;display:block}
+.map-cell-name{font-size:14px;color:#b8b8ff;font-weight:bold}
 .map-cell-desc{font-size:11px;color:rgba(255,255,255,0.4);margin-top:5px}
-#storyScreen{padding:20px;flex-direction:column}
-#storyHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-#locationName{font-size:20px;color:#00ffff}
-#speakerName{font-size:12px;color:rgba(255,255,255,0.6)}
-#dialogueBox{flex:1;border:1px solid rgba(0,255,255,0.2);padding:20px;background:rgba(0,0,0,0.5);border-radius:8px;overflow-y:auto}
-#dialogueText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.9)}
-.cursor{display:inline-block;width:8px;height:20px;background:#00ffff;animation:blink 1s infinite}
-@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
-#choicesWrap{margin-top:20px;display:flex;flex-direction:column;gap:10px}
-.choice{padding:12px 20px;background:none;border:1px solid rgba(0,255,255,0.5);color:#00ffff;font-family:inherit;font-size:14px;cursor:pointer;text-align:left}
-.choice:hover{background:rgba(0,255,255,0.1)}
-.choice.done{opacity:0.5}
-.choice.return{border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.6)}
+
+/* 地图控制栏 */
+#mapControls{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:8px;width:100%}
+
+/* 对话画面 */
+#storyScreen{padding:20px;flex-direction:column;background:linear-gradient(180deg,rgba(180,180,255,0.02),transparent)}
+#storyHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid rgba(180,180,255,0.1)}
+#locationName{font-size:20px;color:#b8b8ff;text-shadow:0 0 10px rgba(180,180,255,0.2)}
+#locationName::before{content:'◆ ';font-size:12px;opacity:0.5}
+#speakerWrap{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:8px 12px;background:rgba(180,180,255,0.03);border-radius:10px;border:1px solid rgba(180,180,255,0.05)}
+#speakerAvatar{width:48px;height:48px;min-width:48px;border-radius:50%;border:2px solid rgba(180,180,255,0.25);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;background:rgba(180,180,255,0.06);color:#b8b8ff;font-family:'Courier New',monospace;flex-shrink:0}
+#speakerName{font-size:14px;color:rgba(180,180,255,0.8);font-weight:bold}
+#dialogueBox{flex:1;border:1px solid rgba(180,180,255,0.1);padding:20px;background:rgba(0,0,0,0.4);border-radius:12px;overflow-y:auto;min-height:180px;max-height:45vh;box-shadow:inset 0 0 30px rgba(0,0,0,0.3)}
+#dialogueText{font-size:16px;line-height:1.9;color:rgba(255,255,255,0.85);white-space:pre-wrap}
+.cursor{display:inline-block;width:2px;height:20px;background:#b8b8ff;animation:cursorBlink 0.8s infinite;margin-left:2px;vertical-align:text-bottom}
+
+/* 理智变化通知 */
+#sanityChange{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:15px 30px;border-radius:12px;font-size:18px;z-index:60;font-weight:bold;pointer-events:none;animation:sanityPop 1.2s ease forwards}
+@keyframes sanityPop{0%{opacity:0;transform:translate(-50%,-50%) scale(0.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}40%{transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+#sanityChange.loss{background:rgba(255,0,0,0.2);border:2px solid rgba(255,0,0,0.5);color:#ff4444;text-shadow:0 0 20px rgba(255,0,0,0.3)}
+#sanityChange.gain{background:rgba(0,255,136,0.2);border:2px solid rgba(0,255,136,0.5);color:#00ff88;text-shadow:0 0 20px rgba(0,255,136,0.3)}
+
+/* RPG检定动画 */
+#rollResult{display:none;margin:15px 0;padding:15px;border-radius:10px;font-size:14px;text-align:center;animation:rollIn 0.4s ease}
+@keyframes rollIn{0%{transform:scale(0.8);opacity:0}100%{transform:scale(1);opacity:1}}
+#rollResult.success{border:1px solid rgba(0,255,0,0.4);background:rgba(0,255,0,0.08);color:#00ff00;box-shadow:0 0 20px rgba(0,255,0,0.1)}
+#rollResult.fail{border:1px solid rgba(255,0,0,0.4);background:rgba(255,0,0,0.08);color:#ff4444;box-shadow:0 0 20px rgba(255,0,0,0.1)}
+#diceAnim{display:inline-block;font-size:28px;margin-right:10px;animation:diceRoll 0.6s ease}
+@keyframes diceRoll{0%{transform:rotateX(0deg)}25%{transform:rotateX(360deg);scale:1.3}50%{transform:scale(1)}100%{transform:rotateX(0deg)}}
+
+/* 选择按钮 */
+#choicesWrap{margin-top:15px;display:flex;flex-direction:column;gap:8px}
+.choice{padding:12px 20px;background:linear-gradient(135deg,rgba(180,180,255,0.05),transparent);border:1px solid rgba(180,180,255,0.3);color:#b8b8ff;font-family:inherit;font-size:14px;cursor:pointer;text-align:left;border-radius:8px;transition:all 0.2s;position:relative}
+.choice::before{content:'▸';position:absolute;left:8px;opacity:0;transition:all 0.2s}
+.choice:hover{background:rgba(180,180,255,0.08);border-color:rgba(180,180,255,0.5);padding-left:28px}
+.choice:hover::before{opacity:1;left:10px}
+.choice.done{opacity:0.4;text-decoration:line-through}
+.choice.return{border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.5)}
+.choice.return::before{content:'↩';position:static;margin-right:6px;opacity:1}
+.choice.return:hover{padding-left:20px;background:rgba(255,255,255,0.05)}
+.choice.rpg{border-color:#ff88ff;color:#ff88ff;background:linear-gradient(135deg,rgba(255,136,255,0.05),transparent)}
+.choice.rpg:hover{background:rgba(255,136,255,0.1);border-color:rgba(255,136,255,0.5)}
+.choice.rpg::after{content:'[d20]';margin-left:8px;font-size:11px;color:rgba(255,136,255,0.6)}
+
+/* 线索分析板 */
 #investigateScreen{padding:20px}
-#board{position:relative;width:100%;height:400px;border:1px solid rgba(0,255,255,0.2);border-radius:8px;background:rgba(0,0,0,0.3)}
-.node{position:absolute;padding:8px 15px;border-radius:4px;font-size:12px;cursor:pointer}
-.node.clue{background:rgba(0,255,255,0.2);border:1px solid #00ffff;color:#00ffff}
-.node.suspect{background:rgba(255,0,255,0.2);border:1px solid #ff00ff;color:#ff00ff}
-.node.suspect:hover{background:rgba(255,0,255,0.3)}
-.node.selected{box-shadow:0 0 15px rgba(255,0,255,0.5)}
-#confirmBtn{margin-top:20px;padding:12px 40px;background:none;border:1px solid #ff00ff;color:#ff00ff;font-family:inherit;cursor:pointer}
-#confirmBtn:hover:not(:disabled){background:rgba(255,0,255,0.1);box-shadow:0 0 15px rgba(255,0,255,0.3)}
-#confirmBtn:disabled{opacity:0.3;cursor:not-allowed}
-#endingScreen{justify-content:center;align-items:center;text-align:center;padding:40px}
-.end-label{font-size:32px;margin-bottom:20px}
-.end-label.good{color:#00ff00}
-.end-label.bad{color:#ff0000}
-.end-label.normal{color:#ffff00}
-#endText{font-size:16px;line-height:1.8;color:rgba(255,255,255,0.8);max-width:600px}
-#endBtn{margin-top:30px;padding:12px 30px;background:none;border:1px solid #00ffff;color:#00ffff;font-family:inherit;cursor:pointer}
-#tools{position:fixed;bottom:20px;right:20px;display:flex;gap:10px}
-.toolBtn{width:50px;height:50px;border:1px solid rgba(0,255,255,0.5);background:rgba(0,0,0,0.7);color:#00ffff;font-size:20px;cursor:pointer;border-radius:50%}
-.toolBtn:hover{background:rgba(0,255,255,0.1)}
-#notebookModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;padding:40px}
-#notebookModal.active{display:flex}
-#notebook{width:100%;max-width:600px;border:1px solid #00ffff;background:#0a0a0f;padding:20px;border-radius:8px}
-#notebook h3{color:#00ffff;margin-bottom:15px}
-#clueList{max-height:400px;overflow-y:auto}
-.clue-card{border:1px solid rgba(0,255,255,0.2);padding:12px;margin-bottom:10px;border-radius:4px}
-.clue-card h4{color:#00ffff;font-size:14px;margin-bottom:5px}
-.clue-card p{color:rgba(255,255,255,0.7);font-size:12px;line-height:1.5}
-.empty-note{color:rgba(255,255,255,0.4);font-size:14px;text-align:center;padding:40px}
-#closeNote{margin-top:20px;padding:8px 20px;border:1px solid rgba(255,255,255,0.3);background:none;color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer}
-#backBtn{position:absolute;top:20px;left:20px;padding:8px 16px;background:none;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;font-size:12px}
-#backBtn:hover{color:#fff;border-color:#fff}
+#board{position:relative;width:100%;height:420px;border:1px solid rgba(180,180,255,0.1);border-radius:12px;background:radial-gradient(ellipse at center,rgba(180,180,255,0.02),rgba(0,0,0,0.4));overflow:hidden}
+.node{position:absolute;padding:10px 16px;border-radius:6px;font-size:12px;cursor:pointer;transition:all 0.3s;z-index:1}
+.node.clue{background:linear-gradient(135deg,rgba(180,180,255,0.15),rgba(180,180,255,0.05));border:1px solid rgba(180,180,255,0.3);color:#b8b8ff}
+.node.clue:hover{box-shadow:0 0 15px rgba(180,180,255,0.2);transform:scale(1.05)}
+.node.suspect{background:linear-gradient(135deg,rgba(255,136,255,0.15),rgba(255,136,255,0.05));border:1px solid rgba(255,136,255,0.3);color:#ff88ff}
+.node.suspect:hover{box-shadow:0 0 15px rgba(255,136,255,0.2);transform:scale(1.05)}
+.node.selected{box-shadow:0 0 25px rgba(255,136,255,0.5)!important;border-color:#ff88ff!important}
+#confirmBtn{margin-top:20px;padding:12px 40px;background:linear-gradient(135deg,rgba(255,136,255,0.1),rgba(180,180,255,0.05));border:1px solid #ff88ff;color:#ff88ff;font-family:inherit;cursor:pointer;border-radius:8px;letter-spacing:1px;transition:all 0.3s}
+#confirmBtn:hover:not(:disabled){background:rgba(255,136,255,0.15);box-shadow:0 0 25px rgba(255,136,255,0.3)}
+#confirmBtn:disabled{opacity:0.2;cursor:not-allowed}
+
+/* 结局画面 */
+#endingScreen{justify-content:center;align-items:center;text-align:center;padding:40px;background:radial-gradient(ellipse at center,rgba(180,180,255,0.03),transparent)}
+.end-label{font-size:36px;margin-bottom:20px;letter-spacing:2px;animation:endReveal 1s ease}
+@keyframes endReveal{0%{opacity:0;transform:scale(0.8)}100%{opacity:1;transform:scale(1)}}
+.end-label.good{color:#00ff00;text-shadow:0 0 30px rgba(0,255,0,0.5)}
+.end-label.bad{color:#ff0000;text-shadow:0 0 30px rgba(255,0,0,0.5)}
+.end-label.normal{color:#ffff00;text-shadow:0 0 30px rgba(255,255,0,0.5)}
+#endText{font-size:16px;line-height:2;color:rgba(255,255,255,0.8);max-width:600px;margin:0 auto}
+#endBtn{margin-top:30px;padding:12px 35px;background:linear-gradient(135deg,rgba(180,180,255,0.1),transparent);border:1px solid #b8b8ff;color:#b8b8ff;font-family:inherit;cursor:pointer;border-radius:8px;transition:all 0.3s}
+#endBtn:hover{background:rgba(180,180,255,0.15);box-shadow:0 0 20px rgba(180,180,255,0.3)}
+
+/* 工具栏 */
+#tools{position:fixed;bottom:20px;right:20px;display:flex;gap:8px;z-index:10;background:rgba(0,0,0,0.5);padding:8px 12px;border-radius:12px;backdrop-filter:blur(5px);border:1px solid rgba(180,180,255,0.1)}
+.toolBtn{width:38px;height:38px;border:1px solid rgba(180,180,255,0.3);background:rgba(0,0,0,0.6);color:#b8b8ff;font-size:11px;cursor:pointer;border-radius:6px;transition:all 0.3s;backdrop-filter:blur(5px);font-family:'Courier New',monospace;font-weight:bold}
+.toolBtn:hover{background:rgba(180,180,255,0.1);border-color:#b8b8ff;transform:translateY(-2px);box-shadow:0 5px 15px rgba(180,180,255,0.2)}
+
+/* 调查笔记弹窗 */
+#notebookModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;padding:20px;z-index:100;backdrop-filter:blur(5px)}
+#notebookModal.active{display:flex;animation:fadeIn 0.3s ease}
+@keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+#notebook{width:100%;max-width:560px;border:1px solid rgba(180,180,255,0.2);background:linear-gradient(180deg,#0d0d1a,#0a0a0f);padding:25px;border-radius:12px;max-height:80vh;overflow-y:auto;box-shadow:0 0 40px rgba(180,180,255,0.1)}
+#notebook h3{color:#b8b8ff;margin-bottom:15px;font-size:18px;letter-spacing:2px}
+#clueList{max-height:50vh;overflow-y:auto}
+.clue-card{border:1px solid rgba(180,180,255,0.15);padding:14px;margin-bottom:10px;border-radius:8px;background:rgba(180,180,255,0.02);transition:all 0.2s}
+.clue-card:hover{border-color:rgba(180,180,255,0.3);background:rgba(180,180,255,0.05)}
+.clue-card h4{color:#b8b8ff;font-size:14px;margin-bottom:4px}
+.clue-card p{color:rgba(255,255,255,0.65);font-size:12px;line-height:1.6}
+.empty-note{color:rgba(255,255,255,0.3);font-size:14px;text-align:center;padding:50px 20px}
+#closeNote{margin-top:20px;padding:10px 25px;border:1px solid rgba(255,255,255,0.2);background:none;color:rgba(255,255,255,0.5);font-family:inherit;cursor:pointer;border-radius:6px;transition:all 0.2s;width:100%}
+#closeNote:hover{color:#fff;border-color:rgba(255,255,255,0.4)}
+
+/* 返回按钮 */
+#backBtn{position:fixed;top:20px;left:20px;padding:8px 16px;background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;font-size:12px;border-radius:6px;z-index:20;transition:all 0.2s;backdrop-filter:blur(4px)}
+#backBtn:hover{color:#fff;border-color:rgba(255,255,255,0.3);background:rgba(255,255,255,0.08)}
+
+/* 休息按钮 */
+#restBtn{padding:6px 14px;background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.2);color:rgba(0,255,136,0.6);font-family:inherit;cursor:pointer;font-size:11px;border-radius:6px;transition:all 0.2s}
+#restBtn:hover{background:rgba(0,255,136,0.1);border-color:#00ff88;color:#00ff88}
+#restBtn:disabled{opacity:0.3;cursor:not-allowed}
+
+/* 理智警告 */
+#sanityWarning{display:none;position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:40;animation:sanityFlash 0.8s ease 2}
+@keyframes sanityFlash{0%{background:rgba(255,0,0,0)}20%{background:rgba(255,0,0,0.25)}40%{background:rgba(255,0,0,0)}60%{background:rgba(255,0,0,0.15)}80%{background:rgba(255,0,0,0)}100%{background:rgba(255,0,0,0)}}
+
+/* 移动端适配 */
+@media(max-width:600px){
+  #titleScreen h1{font-size:28px}
+  #charCard{padding:20px}
+  .map-cell{padding:14px 10px}
+  #rpgBar{font-size:10px;gap:8px}
+  #sanityBar{width:80px}
+  #tools{bottom:12px;right:12px;gap:4px;padding:6px 10px}
+  .toolBtn{width:34px;height:34px;font-size:10px}
+  #storyScreen{padding:12px}
+  #investigateScreen{padding:12px}
+  #board{height:300px}
+  #speakerAvatar{width:38px;height:38px;min-width:38px;font-size:12px}
+  #dialogueBox{min-height:120px;max-height:35vh}
+  #mapTitle{font-size:18px}
+}
 </style>
 </head>
 <body>
-<button id="backBtn" onclick="location.href='main.html'">返回主菜单</button>
+<div id="particles"></div>
+<button id="backBtn" onclick="location.href='main.html'">← 返回主菜单</button>
 
 <div id="titleScreen" class="screen active">
   <h1>雾隐旅馆</h1>
   <p>你来到一座深山旅馆，据说这里每年都会有人神秘消失。今晚，大雾笼罩了整座山，你被困在了这里。更可怕的是，你发现旅馆里的客人正在一个接一个地消失……</p>
-  <button onclick="startGame()">开始调查</button>
+  <div style="display:flex;gap:15px;justify-content:center;margin-top:30px">
+    <button id="titleBtn" onclick="goTo('char')">开 始 调 查</button>
+    <button id="loadBtn" onclick="loadGame()" style="padding:15px 50px;background:linear-gradient(135deg,rgba(255,255,255,0.05),transparent);border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;font-size:16px;cursor:pointer;letter-spacing:2px;transition:all 0.3s">读 取 存 档</button>
+  </div>
+</div>
+
+<div id="charScreen" class="screen">
+  <div id="charCard">
+  <h2>创建调查员</h2>
+  <p style="color:rgba(255,255,255,0.4);margin-bottom:20px;font-size:13px">分配 10 个属性点</p>
+  <div class="stat-row">
+    <div class="stat-label">洞察力</div>
+    <button class="stat-btn" onclick="adjustStat('insight', -1)">−</button>
+    <div class="stat-value" id="statInsight">10</div>
+    <button class="stat-btn" onclick="adjustStat('insight', 1)">+</button>
+  </div>
+  <div class="stat-row">
+    <div class="stat-label">勇气</div>
+    <button class="stat-btn" onclick="adjustStat('courage', -1)">−</button>
+    <div class="stat-value" id="statCourage">10</div>
+    <button class="stat-btn" onclick="adjustStat('courage', 1)">+</button>
+  </div>
+  <div id="pointsLeft">剩余点数: 10</div>
+  <button id="charConfirmBtn" onclick="confirmChar()">开 始 调 查</button>
+  </div>
 </div>
 
 <div id="mapScreen" class="screen">
   <div id="mapHeader">
     <div id="mapTitle">雾隐旅馆</div>
-    <div style="color:rgba(255,255,255,0.6);font-size:12px">线索: <span id="clueCount">0</span></div>
+    <div id="rpgBar">
+      <span>洞察<span class="rpg-stat" id="rpgInsight">10</span></span>
+      <span>勇气<span class="rpg-stat courage" id="rpgCourage">10</span></span>
+      <span class="sanity-wrap">理智<div id="sanityBar"><div id="sanityFill"></div></div><span id="rpgSanity">100</span></span>
+    </div>
+  </div>
+  <div id="mapControls">
+    <span id="clueCountBadge">[ 线索 ] <span id="clueCount">0</span></span>
+    <button id="restBtn" onclick="restAndRecover()">[ 休息恢复 ]</button>
   </div>
   <div id="mapGrid"></div>
 </div>
 
 <div id="storyScreen" class="screen">
   <div id="storyHeader">
-    <div><div id="locationName"></div><div id="speakerName"></div></div>
-    <button class="toolBtn" onclick="openNotebook()">📒</button>
+    <div id="locationName"></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="toolBtn" onclick="openNotebook()" style="width:36px;height:36px;font-size:12px;position:static;border-radius:6px;">📓</button>
+    </div>
+  </div>
+  <div id="speakerWrap">
+    <div id="speakerAvatar">◆</div>
+    <div id="speakerName"></div>
   </div>
   <div id="dialogueBox"><div id="dialogueText"></div></div>
+  <div id="rollResult"></div>
   <div id="choicesWrap"></div>
 </div>
 
 <div id="investigateScreen" class="screen">
-  <h2 style="color:#00ffff;margin-bottom:20px">线索分析板</h2>
+  <h2 style="color:#b8b8ff;margin-bottom:20px">线索分析板</h2>
   <div id="board"></div>
   <button id="confirmBtn" disabled onclick="confirmAccusation()">确认嫌疑人</button>
 </div>
@@ -105,8 +260,15 @@ html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',mo
 <div id="endingScreen" class="screen">
   <div id="endLabel"></div>
   <div id="endText"></div>
-  <button id="endBtn" onclick="restartGame()">重新开始</button>
+  <div style="display:flex;gap:15px;justify-content:center;margin-top:30px">
+    <button id="endBtn" onclick="restartGame()">重新开始</button>
+    <button id="saveBtn" onclick="saveGame()" style="padding:12px 35px;background:linear-gradient(135deg,rgba(255,255,255,0.05),transparent);border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.6);font-family:inherit;cursor:pointer;border-radius:8px;transition:all 0.3s">存档</button>
+    <button id="reinvestBtn" onclick="reinvestigate()" style="display:none;padding:12px 35px;background:linear-gradient(135deg,rgba(180,180,255,0.1),transparent);border:1px solid #b8b8ff;color:#b8b8ff;font-family:inherit;cursor:pointer;border-radius:8px;transition:all 0.3s">再次推理</button>
+  </div>
 </div>
+
+<div id="sanityWarning"></div>
+<div id="sanityChange"></div>
 
 <div id="notebookModal">
   <div id="notebook">
@@ -117,12 +279,13 @@ html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',mo
 </div>
 
 <div id="tools">
-  <button class="toolBtn" onclick="goTo('map')">🗺️</button>
-  <button class="toolBtn" onclick="goTo('investigate')">🔍</button>
-  <button class="toolBtn" onclick="openNotebook()">📒</button>
+  <button class="toolBtn" onclick="goTo('map')">MAP</button>
+  <button class="toolBtn" onclick="goTo('investigate')">LOGIC</button>
+  <button class="toolBtn" onclick="openNotebook()">NOTE</button>
 </div>
 
 <script>
+// ============ 游戏数据 ============
 const CASE_DATA={
   locations:{
     lobby:{name:'大厅',speaker:'老板娘',icon:'🏠'},
@@ -150,44 +313,293 @@ const CASE_DATA={
     landlady:{label:'结局：永生的秘密',cls:'normal',text:'老板娘是一个活了上百年的怪物。她靠吞噬旅客的生命力来维持永生。这座旅馆就是她的猎场，而大雾就是她的伪装。'},
     chef:{label:'结局：复仇的亡灵',cls:'bad',text:'厨师其实是多年前消失旅客的亡灵。他回到这里，是为了向所有住客复仇。你成为了他的下一个目标。'},
     zhang:{label:'结局：真相大白',cls:'good',text:'张先生是一名调查员，一直在追踪这起连环失踪案。他发现老板娘的秘密后，决定亲手了结这一切。你帮助他找到了关键证据，正义终于得到伸张。'},
-    fog:{label:'结局：迷失在雾中',cls:'bad',text:'你选择了雾中的幽灵，但那只是老板娘制造的幻象。当你意识到真相时，已经太晚了——大雾再次降临，而你成为了又一个消失的旅客。'}
+    fog:{label:'结局：迷失在雾中',cls:'bad',text:'你选择了雾中的幽灵，但那只是老板娘制造的幻象。当你意识到真相时，已经太晚了——大雾再次降临，而你成为了又一个消失的旅客。'},
+    insane:{label:'结局：理智崩溃',cls:'bad',text:'你的理智已经完全崩溃。你再也分不清现实和幻觉，成为了这座旅馆的一部分，永远在迷雾中徘徊。'},
+    insight_empty:{label:'结局：洞察耗尽',cls:'normal',text:'你的洞察力已经耗尽。你无法再发现隐藏的线索，只能凭直觉做出选择。虽然你勉强完成了调查，但真相可能永远被你遗漏了。'},
+    courage_empty:{label:'结局：勇气耗尽',cls:'normal',text:'你的勇气已经耗尽。面对真相时，你选择了逃避。虽然你活了下来，但心中的遗憾将永远伴随你。'}
   },
   dialogue:{
     lobby:{
-      intro:{speaker:'老板娘',text:'欢迎来到雾隐旅馆。今晚的雾很大，山路已经封了。您就安心住下吧……',choices:[{label:'查看登记本',key:'guestbook',next:'book'}, {label:'观察大厅',key:'mirror',next:'observe'}, {label:'离开',key:'return',next:'return'}]},
-      book:{speaker:'你',text:'登记本上有许多名字，但有一页被反复擦拭。你隐约看到一个名字：陈小姐。旁边还有一行小字："她还在这里。"',clue:'guestbook',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
-      observe:{speaker:'你',text:'大厅的镜子吸引了你的注意。镜子被打碎了，但每一块碎片里都映出不同的景象——有的映出空荡荡的走廊，有的映出一个模糊的人影。',clue:'mirror',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+      intro:{speaker:'老板娘',text:'欢迎来到雾隐旅馆。今晚的雾很大，山路已经封了。您就安心住下吧……',sanity:3,choices:[{label:'查看登记本',key:'guestbook',next:'book'}, {label:'观察大厅',key:'mirror',next:'observe'}, {label:'离开',key:'return',next:'return'}]},
+      book:{speaker:'你',text:'登记本上有许多名字，但有一页被反复擦拭。你隐约看到一个名字：陈小姐。旁边还有一行小字："她还在这里。"',clue:'guestbook',sanity:4,choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      observe:{speaker:'你',text:'大厅的镜子吸引了你的注意。镜子被打碎了，但每一块碎片里都映出不同的景象——有的映出空荡荡的走廊，有的映出一个模糊的人影。',clue:'mirror',sanity:5,choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
     },
     room302:{
-      intro:{speaker:'张先生',text:'你来找我？我只是一个普通的商人。不过……你有没有觉得这座旅馆有点奇怪？',choices:[{label:'询问他的目的',key:'journal',next:'ask'}, {label:'查看他的箱子',key:'key',next:'search'}, {label:'离开',key:'return',next:'return'}]},
-      ask:{speaker:'张先生',text:'我在寻找一个人。我的未婚妻三年前在这里失踪了。我必须找到她……哪怕是她的尸体。',clue:'journal',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
-      search:{speaker:'你',text:'趁张先生不注意，你打开了他的箱子。里面有一把生锈的钥匙，上面刻着"B3"。还有一张旧照片，照片上是一个女人站在旅馆门口。',clue:'key',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+      intro:{speaker:'张先生',text:'你来找我？我只是一个普通的商人。不过……你有没有觉得这座旅馆有点奇怪？',sanity:3,choices:[{label:'询问他的目的（洞察检定）',key:'journal',next:'ask', rpg:'insight', dc:12}, {label:'查看他的箱子',key:'key',next:'search'}, {label:'离开',key:'return',next:'return'}]},
+      ask:{speaker:'张先生',text:'我在寻找一个人。我的未婚妻三年前在这里失踪了。我必须找到她……哪怕是她的尸体。',clue:'journal',sanity:4,choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      search:{speaker:'你',text:'趁张先生不注意，你打开了他的箱子。里面有一把生锈的钥匙，上面刻着"B3"。还有一张旧照片，照片上是一个女人站在旅馆门口。',clue:'key',sanity:5,choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
     },
     kitchen:{
-      intro:{speaker:'厨师',text:'……你来这里干什么？厨房不对外开放。',choices:[{label:'询问食材',key:'knife',next:'food'}, {label:'查看垃圾桶',key:'letter2',next:'trash'}, {label:'离开',key:'return',next:'return'}]},
-      food:{speaker:'厨师',text:'食材？都是从山下运上来的。最近雾大，已经好几天没补给了。不过……我们还有"储备"。',clue:'knife',choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
-      trash:{speaker:'你',text:'垃圾桶里有一把带血的刀和一封信。信上写着："亲爱的，如果你收到这封信，请不要来这座旅馆。这里不是人待的地方。——陈小姐"',clue:'letter2',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+      intro:{speaker:'厨师',text:'……你来这里干什么？厨房不对外开放。',sanity:3,choices:[{label:'询问食材',key:'knife',next:'food'}, {label:'查看垃圾桶（勇气检定）',key:'letter2',next:'trash', rpg:'courage', dc:14}, {label:'离开',key:'return',next:'return'}]},
+      food:{speaker:'厨师',text:'食材？都是从山下运上来的。最近雾大，已经好几天没补给了。不过……我们还有"储备"。',clue:'knife',sanity:5,choices:[{label:'继续询问',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      trash:{speaker:'你',text:'垃圾桶里有一把带血的刀和一封信。信上写着："亲爱的，如果你收到这封信，请不要来这座旅馆。这里不是人待的地方。——陈小姐"',clue:'letter2',sanity:6,choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
     },
     basement:{
-      intro:{speaker:'???',text:'地下室的门被锁住了。但你用张先生箱子里的钥匙打开了它。一股霉味扑面而来。',choices:[{label:'深入探索',key:'ritual',next:'deep'}, {label:'检查角落',key:'photo2',next:'corner2'}, {label:'离开',key:'return',next:'return'}]},
-      deep:{speaker:'你',text:'地下室深处有一个画着奇怪符号的祭坛，周围散落着蜡烛。祭坛上放着几个玻璃瓶，里面装着……人的牙齿？',clue:'ritual',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
-      corner2:{speaker:'你',text:'角落里放着一张旅馆的老照片。照片拍摄于50年前，但背景中隐约可以看到一个人影站在窗外——那个人影的脸，和老板娘一模一样。',clue:'photo2',choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
+      intro:{speaker:'???',text:'地下室的门被锁住了。但你用张先生箱子里的钥匙打开了它。一股霉味扑面而来。',sanity:5,choices:[{label:'深入探索',key:'ritual',next:'deep'}, {label:'检查角落',key:'photo2',next:'corner2'}, {label:'离开',key:'return',next:'return'}]},
+      deep:{speaker:'你',text:'地下室深处有一个画着奇怪符号的祭坛，周围散落着蜡烛。祭坛上放着几个玻璃瓶，里面装着……人的牙齿？',clue:'ritual',sanity:8,choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]},
+      corner2:{speaker:'你',text:'角落里放着一张旅馆的老照片。照片拍摄于50年前，但背景中隐约可以看到一个人影站在窗外——那个人影的脸，和老板娘一模一样。',clue:'photo2',sanity:6,choices:[{label:'继续探索',key:'continue',next:'intro'}, {label:'离开',key:'return',next:'return'}]}
     }
   }
 };
 
-let collected=new Set(),staticLevel=0,selectedSuspect=null,currentLocation='',currentSpeaker='',typing=null;
+// ============ RPG 引擎 ============
+const RPG = {
+  stats: { insight: 10, courage: 10, sanity: 100 },
 
-function startGame(){
-  collected=new Set();staticLevel=0;selectedSuspect=null;
-  document.getElementById('clueCount').textContent='0';
-  renderMap();goTo('map');
+  init(insight, courage) {
+    this.stats.insight = insight;
+    this.stats.courage = courage;
+    this.stats.sanity = 100;
+  },
+
+  loseSanity(amount) {
+    const old = this.stats.sanity;
+    this.stats.sanity = Math.max(0, this.stats.sanity - amount);
+    const actual = old - this.stats.sanity;
+    if(actual > 0) showSanityChange(-actual);
+    return this.stats.sanity;
+  },
+
+  gainSanity(amount) {
+    const old = this.stats.sanity;
+    this.stats.sanity = Math.min(100, this.stats.sanity + amount);
+    const actual = this.stats.sanity - old;
+    if(actual > 0) showSanityChange(actual);
+    return this.stats.sanity;
+  },
+
+  loseInsight(amount) {
+    const old = this.stats.insight;
+    this.stats.insight = Math.max(0, this.stats.insight - amount);
+    const actual = old - this.stats.insight;
+    if(actual > 0) showStatChange('洞察', -actual);
+    updateRpgUI();
+    if(this.stats.insight <= 0) triggerInsightEnding();
+    return this.stats.insight;
+  },
+
+  loseCourage(amount) {
+    const old = this.stats.courage;
+    this.stats.courage = Math.max(0, this.stats.courage - amount);
+    const actual = old - this.stats.courage;
+    if(actual > 0) showStatChange('勇气', -actual);
+    updateRpgUI();
+    if(this.stats.courage <= 0) triggerCourageEnding();
+    return this.stats.courage;
+  },
+
+  getSanityLevel() {
+    if (this.stats.sanity >= 70) return 'normal';
+    if (this.stats.sanity >= 30) return 'low';
+    if (this.stats.sanity > 0) return 'critical';
+    return 'zero';
+  },
+
+  checkInsight(dc) {
+    const roll = Math.floor(Math.random() * 20) + 1;
+    const total = roll + this.stats.insight;
+    // 洞察检定消耗2点
+    this.loseInsight(2);
+    return { success: total >= dc, roll, total, dc };
+  },
+
+  checkCourage(dc) {
+    const roll = Math.floor(Math.random() * 20) + 1;
+    const total = roll + this.stats.courage;
+    // 勇气检定消耗5点
+    this.loseCourage(5);
+    return { success: total >= dc, roll, total, dc };
+  }
+};
+
+// ============ 属性变化提示 ============
+let sanityChangeTimer = null;
+
+function showSanityChange(amount) {
+  const el = document.getElementById('sanityChange');
+  if(sanityChangeTimer) clearTimeout(sanityChangeTimer);
+  if(amount < 0) {
+    el.className = 'loss';
+    el.textContent = `🧠 理智 -${Math.abs(amount)}`;
+  } else {
+    el.className = 'gain';
+    el.textContent = `🧠 理智 +${amount}`;
+  }
+  el.style.display = 'block';
+  sanityChangeTimer = setTimeout(() => {
+    el.style.display = 'none';
+  }, 1200);
 }
+
+function showStatChange(stat, amount) {
+  const el = document.getElementById('sanityChange');
+  if(sanityChangeTimer) clearTimeout(sanityChangeTimer);
+  if(amount < 0) {
+    el.className = 'loss';
+    el.textContent = `📊 ${stat} -${Math.abs(amount)}`;
+  } else {
+    el.className = 'gain';
+    el.textContent = `📊 ${stat} +${amount}`;
+  }
+  el.style.display = 'block';
+  sanityChangeTimer = setTimeout(() => {
+    el.style.display = 'none';
+  }, 1200);
+}
+
+// ============ 游戏状态 ============
+let collected=new Set(), selectedSuspect=null, currentLocation='', currentSpeaker='', typing=null;
+let charPoints=10, charInsight=10, charCourage=10;
+
+// ============ 雾气粒子系统 ============
+function initFogParticles(){
+  const container = document.getElementById('particles');
+  for(let i = 0; i < 25; i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.top = (10 + Math.random() * 80) + '%';
+    p.style.width = (30 + Math.random() * 80) + 'px';
+    p.style.height = (10 + Math.random() * 30) + 'px';
+    p.style.animationDuration = (25 + Math.random() * 40) + 's';
+    p.style.animationDelay = Math.random() * 20 + 's';
+    p.style.background = `rgba(200,200,255,${0.02 + Math.random() * 0.04})`;
+    p.style.borderRadius = '50%';
+    container.appendChild(p);
+  }
+}
+initFogParticles();
+
+// ============ 说话者头像 ============
+const SPEAKER_AVATARS = {
+  '老板娘': '👤',
+  '张先生': '👨',
+  '厨师': '👨‍🍳',
+  '???': '❓',
+  '你': '🧑'
+};
+function getSpeakerAvatar(name){
+  return SPEAKER_AVATARS[name] || '◆';
+}
+
+// ============ 角色创建 ============
+function adjustStat(stat, delta){
+  if(delta>0 && charPoints<=0) return;
+  if(delta>0){
+    if(stat==='insight' && charInsight>=20) return;
+    if(stat==='courage' && charCourage>=20) return;
+  }
+  if(delta<0){
+    if(stat==='insight' && charInsight<=5) return;
+    if(stat==='courage' && charCourage<=5) return;
+  }
+  if(stat==='insight'){
+    charInsight+=delta;
+    document.getElementById('statInsight').textContent=charInsight;
+  }else{
+    charCourage+=delta;
+    document.getElementById('statCourage').textContent=charCourage;
+  }
+  charPoints-=delta;
+  document.getElementById('pointsLeft').textContent='剩余点数: '+charPoints;
+}
+
+function confirmChar(){
+  RPG.init(charInsight, charCourage);
+  updateRpgUI();
+  startGame();
+}
+
+// ============ RPG UI ============
+function updateRpgUI(){
+  document.getElementById('rpgInsight').textContent=RPG.stats.insight;
+  document.getElementById('rpgCourage').textContent=RPG.stats.courage;
+  document.getElementById('rpgSanity').textContent=Math.floor(RPG.stats.sanity);
+  document.getElementById('sanityFill').style.width=Math.floor(RPG.stats.sanity)+'%';
+  
+  const level=RPG.getSanityLevel();
+  const fill = document.getElementById('sanityFill');
+  if(level==='normal'){
+    fill.style.background='linear-gradient(90deg,#00ff88,#00ff00)';
+    fill.style.boxShadow='0 0 10px rgba(0,255,136,0.4)';
+  }
+  else if(level==='low'){
+    fill.style.background='linear-gradient(90deg,#ffff00,#ffaa00)';
+    fill.style.boxShadow='0 0 10px rgba(255,255,0,0.4)';
+  }
+  else if(level==='critical' || level==='zero'){
+    fill.style.background='linear-gradient(90deg,#ff0000,#ff4400,#ff0000)';
+    fill.style.boxShadow='0 0 15px rgba(255,0,0,0.6)';
+    showSanityFlash();
+  }
+  
+  const restBtn = document.getElementById('restBtn');
+  if(restBtn) restBtn.disabled = RPG.stats.sanity >= 100;
+  
+  if(RPG.stats.sanity <= 0) triggerInsanityEnding();
+}
+
+function showSanityFlash(){
+  const el = document.getElementById('sanityWarning');
+  el.style.display = 'block';
+  setTimeout(()=>{ el.style.display = 'none'; }, 1600);
+}
+
+function restAndRecover(){
+  if(RPG.stats.sanity >= 100) {
+    alert('你的理智已经恢复满，无需休息。');
+    return;
+  }
+  const recovery = Math.min(30, 100 - RPG.stats.sanity);
+  RPG.gainSanity(recovery);
+  updateRpgUI();
+}
+
+function triggerInsanityEnding(){
+  const e=CASE_DATA.endings['insane'];
+  document.getElementById('endLabel').textContent=e.label;
+  document.getElementById('endLabel').className='end-label '+e.cls;
+  document.getElementById('endText').textContent=e.text;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('endingScreen').classList.add('active');
+  document.getElementById('reinvestBtn').style.display='none';
+}
+
+function triggerInsightEnding(){
+  const e=CASE_DATA.endings['insight_empty'];
+  document.getElementById('endLabel').textContent=e.label;
+  document.getElementById('endLabel').className='end-label '+e.cls;
+  document.getElementById('endText').textContent=e.text;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('endingScreen').classList.add('active');
+  document.getElementById('reinvestBtn').style.display='inline-block';
+}
+
+function triggerCourageEnding(){
+  const e=CASE_DATA.endings['courage_empty'];
+  document.getElementById('endLabel').textContent=e.label;
+  document.getElementById('endLabel').className='end-label '+e.cls;
+  document.getElementById('endText').textContent=e.text;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('endingScreen').classList.add('active');
+  document.getElementById('reinvestBtn').style.display='inline-block';
+}
+
+// ============ 游戏流程 ============
+function startGame(){
+  collected=new Set();
+  selectedSuspect=null;
+  document.getElementById('clueCount').textContent='0';
+  renderMap();
+  goTo('map');
+}
+
 function goTo(screen){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById(screen+'Screen').classList.add('active');
+  const target = document.getElementById(screen+'Screen');
+  if(target) target.classList.add('active');
   if(screen==='investigate') renderBoard();
 }
+
 function renderMap(){
   const grid=document.getElementById('mapGrid');grid.innerHTML='';
   Object.keys(CASE_DATA.locations).forEach(key=>{
@@ -199,84 +611,256 @@ function renderMap(){
     grid.appendChild(div);
   });
 }
+
 function enterLocation(id){
   currentLocation=id;
+  currentSpeaker='';
   const loc=CASE_DATA.locations[id];
   document.getElementById('locationName').textContent=loc.name;
   document.getElementById('speakerName').textContent=loc.speaker;
-  goTo('story');renderNode('intro');
+  document.getElementById('speakerAvatar').textContent=getSpeakerAvatar(loc.speaker);
+  
+  goTo('story');
+  renderNode('intro');
 }
+
 function renderNode(key){
-  const node=CASE_DATA.dialogue[currentLocation][key];
-  if(!node||node.next==='return'){goTo('map');return}
-  clearInterval(typing);document.getElementById('dialogueText').innerHTML='';
-  typeText(node.text,()=>renderChoices(key));
-  if(node.clue){collected.add(node.clue);document.getElementById('clueCount').textContent=collected.size}
+  const node=CASE_DATA.dialogue[currentLocation]?.[key];
+  if(!node || node.next==='return'){ goTo('map'); return; }
+  clearInterval(typing);
+  document.getElementById('dialogueText').innerHTML='';
+  document.getElementById('rollResult').style.display='none';
+  
+  if(node.speaker && node.speaker !== currentSpeaker){
+    currentSpeaker = node.speaker;
+    document.getElementById('speakerName').textContent = node.speaker;
+    document.getElementById('speakerAvatar').textContent = getSpeakerAvatar(node.speaker);
+  }
+  
+  // 先消耗理智
+  if(node.sanity){
+    RPG.loseSanity(node.sanity);
+    updateRpgUI();
+  }
+  
+  if(node.rpg){
+    const statName = node.rpg === 'insight' ? '洞察' : '勇气';
+    const sanityPenalty = Math.max(0, Math.floor((100 - RPG.stats.sanity) / 20));
+    const adjustedDc = node.dc + sanityPenalty;
+    const result = node.rpg==='insight' ? RPG.checkInsight(adjustedDc) : RPG.checkCourage(adjustedDc);
+    const success = result.success;
+    showRollResult(success, node.rpg, adjustedDc, sanityPenalty);
+    if(!success){
+      typeText(`[ 检定失败 ] 你的${statName}值不足以支撑这个行动（${result.roll}+${node.rpg==='insight'?RPG.stats.insight:RPG.stats.courage}=${result.total} < DC:${adjustedDc}），只能选择其他方式。`,()=>renderChoices(key));
+      return;
+    }
+  }
+  
+  typeText(node.text,()=>{
+    if(node.clue){
+      collected.add(node.clue);
+      document.getElementById('clueCount').textContent=collected.size;
+    }
+    renderChoices(key);
+  });
 }
+
+function showRollResult(success, stat, dc, sanityPenalty=0){
+  const el=document.getElementById('rollResult');
+  const die = Math.floor(Math.random() * 20) + 1;
+  const statValue = stat==='insight' ? RPG.stats.insight : RPG.stats.courage;
+  const total = die + statValue;
+  const mark = success ? '[ + ] 成功' : '[ - ] 失败';
+  let penaltyText = '';
+  if(sanityPenalty > 0){
+    penaltyText = ` <span style="color:#ff4444">(理智惩罚: +${sanityPenalty} DC)</span>`;
+  }
+  el.innerHTML=`<span id="diceAnim">[d20]</span> ${die} + ${statValue} = ${total} / DC:${dc}${penaltyText} — ${mark}`;
+  el.className=success?'success':'fail';
+  el.style.display='block';
+  
+  if(RPG.stats.sanity <= 30){
+    el.innerHTML += `<div style="color:#ff4444;font-size:11px;margin-top:4px">⚠ 理智值过低，检定难度增加</div>`;
+  }
+}
+
 function typeText(text,cb){
-  const el=document.getElementById('dialogueText');let i=0;
+  const el=document.getElementById('dialogueText');
+  let i=0;
   el.innerHTML='<span id="typed"></span><span class="cursor"></span>';
   const typedEl=document.getElementById('typed');
-  typing=setInterval(()=>{typedEl.textContent+=text[i];i++;if(i>=text.length){clearInterval(typing);if(cb)cb()}},22);
+  clearInterval(typing);
+  typing=setInterval(()=>{
+    typedEl.textContent+=text[i];
+    i++;
+    if(i>=text.length){
+      clearInterval(typing);
+      if(cb) cb();
+    }
+  }, 22);
 }
+
 function renderChoices(key){
-  const wrap=document.getElementById('choicesWrap');wrap.innerHTML='';
-  const node=CASE_DATA.dialogue[currentLocation][key];
-  if(!node.choices){
-    const b=document.createElement('button');b.className='choice return';b.textContent='返回地图';b.onclick=()=>goTo('map');wrap.appendChild(b);return;
+  const wrap=document.getElementById('choicesWrap');
+  wrap.innerHTML='';
+  const node=CASE_DATA.dialogue[currentLocation]?.[key];
+  if(!node || !node.choices){
+    const b=document.createElement('button');
+    b.className='choice return';
+    b.textContent='返回地图';
+    b.onclick=()=>goTo('map');
+    wrap.appendChild(b);
+    return;
   }
   node.choices.forEach(c=>{
     const b=document.createElement('button');
-    if(c.key==='return'){b.className='choice return';b.textContent=c.label;b.onclick=()=>goTo('map')}
-    else if(c.key==='continue'){b.className='choice';b.textContent=c.label;b.onclick=()=>renderNode('intro')}
-    else{
+    if(c.key==='return'){
+      b.className='choice return';
+      b.textContent=c.label;
+      b.onclick=()=>goTo('map');
+    } else if(c.key==='continue'){
+      b.className='choice';
+      b.textContent=c.label;
+      b.onclick=()=>renderNode('intro');
+    } else {
       const done=collected.has(c.key);
-      b.className='choice'+(done?' done':'');b.textContent=c.label;
-      b.onclick=()=>{if(!done)renderNode(c.next)};
+      b.className='choice'+(done?' done':'')+(c.rpg?' rpg':'');
+      b.textContent = c.label;
+      b.onclick=()=>{
+        if(!done) renderNode(c.next);
+      };
     }
     wrap.appendChild(b);
   });
 }
+
+// ============ 笔记本 ============
 function openNotebook(){
   const list=document.getElementById('clueList');
-  if(collected.size===0){list.innerHTML='<div class="empty-note">尚未记录任何线索……</div>'}
-  else{
+  if(collected.size===0){
+    list.innerHTML='<div class="empty-note">尚未记录任何线索……</div>';
+  } else {
     list.innerHTML='';
     collected.forEach(k=>{
       const c=CASE_DATA.clues[k];
-      if(c){list.innerHTML+=`<div class="clue-card"><h4>${c.title}</h4><p>${c.text}</p></div>`}
+      if(c){
+        list.innerHTML+=`<div class="clue-card"><h4>${c.title}</h4><p>${c.text}</p></div>`;
+      }
     });
   }
   document.getElementById('notebookModal').classList.add('active');
 }
-function closeNotebook(){document.getElementById('notebookModal').classList.remove('active')}
+
+function closeNotebook(){
+  document.getElementById('notebookModal').classList.remove('active');
+}
+
+// ============ 线索分析板 ============
 function renderBoard(){
-  const board=document.getElementById('board');document.querySelectorAll('.node').forEach(n=>n.remove());
-  const CLUE_POS=[{x:'12%',y:'15%'},{x:'82%',y:'15%'},{x:'12%',y:'78%'},{x:'82%',y:'78%'},{x:'8%',y:'50%'},{x:'88%',y:'50%'},{x:'48%',y:'85%'}];
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  const CLUE_POS=[{x:'12%',y:'15%'},{x:'82%',y:'15%'},{x:'12%',y:'78%'},{x:'82%',y:'78%'},{x:'8%',y:'50%'},{x:'88%',y:'50%'},{x:'48%',y:'85%'},{x:'48%',y:'8%'}];
   const SUSPECT_POS=[{x:'3%',y:'35%'},{x:'90%',y:'35%'},{x:'45%',y:'8%'},{x:'45%',y:'75%'}];
-  Array.from(collected).forEach((k,i)=>{
-    const c=CASE_DATA.clues[k];if(c){
-      const div=document.createElement('div');div.className='node clue';
-      div.style.left=CLUE_POS[i%CLUE_POS.length].x;div.style.top=CLUE_POS[i%CLUE_POS.length].y;
-      div.textContent=c.title;board.appendChild(div);
+  
+  let idx=0;
+  Array.from(collected).forEach((k)=>{
+    const c=CASE_DATA.clues[k];
+    if(c){
+      const div=document.createElement('div');
+      div.className='node clue';
+      const pos=CLUE_POS[idx % CLUE_POS.length];
+      div.style.left=pos.x;
+      div.style.top=pos.y;
+      div.textContent=c.title;
+      board.appendChild(div);
+      idx++;
     }
   });
+  
   CASE_DATA.suspects.forEach((s,i)=>{
-    const div=document.createElement('div');div.className='node suspect';
-    div.style.left=SUSPECT_POS[i].x;div.style.top=SUSPECT_POS[i].y;
-    div.textContent=s.label;div.onclick=()=>selectSuspect(s.id,div);board.appendChild(div);
+    const div=document.createElement('div');
+    div.className='node suspect';
+    const pos=SUSPECT_POS[i % SUSPECT_POS.length];
+    div.style.left=pos.x;
+    div.style.top=pos.y;
+    div.textContent=s.label;
+    div.onclick=()=>selectSuspect(s.id,div);
+    board.appendChild(div);
   });
 }
+
 function selectSuspect(id,el){
   document.querySelectorAll('.node.suspect').forEach(n=>n.classList.remove('selected'));
-  el.classList.add('selected');selectedSuspect=id;
+  el.classList.add('selected');
+  selectedSuspect=id;
   document.getElementById('confirmBtn').disabled=false;
 }
+
 function confirmAccusation(){
+  // 确认嫌疑人消耗3点勇气
+  RPG.loseCourage(3);
+  
   const e=CASE_DATA.endings[selectedSuspect];
-  if(e){document.getElementById('endLabel').textContent=e.label;document.getElementById('endLabel').className='end-label '+e.cls;document.getElementById('endText').textContent=e.text;goTo('ending')}
+  if(e){
+    document.getElementById('endLabel').textContent=e.label;
+    document.getElementById('endLabel').className='end-label '+e.cls;
+    document.getElementById('endText').textContent=e.text;
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('endingScreen').classList.add('active');
+    // 对于普通结局显示再次推理按钮
+    if(e.cls === 'normal') {
+      document.getElementById('reinvestBtn').style.display='inline-block';
+    } else {
+      document.getElementById('reinvestBtn').style.display='none';
+    }
+  }
 }
-function restartGame(){location.href='case02.html'}
+
+function restartGame(){
+  location.href='case02.html';
+}
+
+function reinvestigate(){
+  // 恢复部分属性并返回线索分析板
+  RPG.stats.insight = Math.max(5, RPG.stats.insight + 5);
+  RPG.stats.courage = Math.max(5, RPG.stats.courage + 5);
+  RPG.stats.sanity = Math.min(100, RPG.stats.sanity + 20);
+  updateRpgUI();
+  goTo('investigate');
+}
+
+function saveGame(){
+  const saveData = {
+    stats: RPG.stats,
+    collected: Array.from(collected),
+    charInsight: charInsight,
+    charCourage: charCourage,
+    charPoints: charPoints
+  };
+  localStorage.setItem('case02_save', JSON.stringify(saveData));
+  alert('存档成功！');
+}
+
+function loadGame(){
+  const saveData = localStorage.getItem('case02_save');
+  if(!saveData){
+    alert('没有找到存档！');
+    return;
+  }
+  const data = JSON.parse(saveData);
+  RPG.stats = data.stats;
+  collected = new Set(data.collected);
+  charInsight = data.charInsight;
+  charCourage = data.charCourage;
+  charPoints = data.charPoints;
+  updateRpgUI();
+  document.getElementById('clueCount').textContent = collected.size;
+  document.getElementById('statInsight').textContent = charInsight;
+  document.getElementById('statCourage').textContent = charCourage;
+  document.getElementById('pointsLeft').textContent = '剩余点数: ' + charPoints;
+  renderMap();
+  goTo('map');
+}
 </script>
 </body>
 </html>

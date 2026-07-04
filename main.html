@@ -3,152 +3,371 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>零号档案 - 主菜单</title>
+<title>零号档案 - 案件档案室</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',monospace}
-#header{
-  padding:50px 0 30px;
-  text-align:center;
+html,body{width:100%;height:100%;background:#0a0a0f;font-family:'Courier New',monospace;color:#fff;overflow-x:hidden}
+
+/* 背景动画 - 档案室效果 */
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at 30% 40%,rgba(100,200,255,0.03) 0%,transparent 60%),radial-gradient(ellipse at 70% 60%,rgba(255,100,200,0.02) 0%,transparent 50%);pointer-events:none;z-index:0}
+#particles{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.particle{position:absolute;width:2px;height:2px;background:rgba(200,200,255,0.1);border-radius:50%;animation:archiveFloat linear infinite}
+@keyframes archiveFloat{0%{transform:translateY(100vh) scale(0);opacity:0}10%{opacity:0.4}90%{opacity:0.4}100%{transform:translateY(-10vh) scale(1);opacity:0}}
+
+/* 主容器 */
+#mainContainer{position:relative;z-index:1;width:100%;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+
+/* 标题区域 */
+#header{text-align:center;margin-bottom:40px}
+#header h1{font-size:48px;color:#00ffff;text-shadow:0 0 40px rgba(0,255,255,0.6),0 0 80px rgba(0,255,255,0.2);letter-spacing:6px;animation:titlePulse 3s ease-in-out infinite}
+@keyframes titlePulse{0%,100%{text-shadow:0 0 40px rgba(0,255,255,0.6),0 0 80px rgba(0,255,255,0.2)}50%{text-shadow:0 0 60px rgba(0,255,255,0.8),0 0 120px rgba(0,255,255,0.3)}}
+#header h1::after{content:'_';animation:cursorBlink 1s infinite}
+@keyframes cursorBlink{0%,50%{opacity:1}51%,100%{opacity:0}}
+#header .subtitle{font-size:14px;color:rgba(255,255,255,0.4);letter-spacing:4px;margin-top:8px}
+#header .subtitle span{color:#ff00ff}
+
+/* 进度条 */
+#progressWrap{width:100%;max-width:600px;margin-bottom:30px;background:rgba(255,255,255,0.05);border-radius:12px;padding:15px 20px;border:1px solid rgba(255,255,255,0.05)}
+#progressWrap .progress-label{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:6px}
+#progressBar{width:100%;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden}
+#progressFill{height:100%;background:linear-gradient(90deg,#00ffff,#ff00ff);border-radius:3px;transition:width 0.6s ease;width:0%}
+#progressText{text-align:center;font-size:11px;color:rgba(255,255,255,0.3);margin-top:6px}
+
+/* 案件网格 */
+#caseGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;max-width:900px;width:100%;margin-bottom:30px}
+.case-card{background:linear-gradient(135deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:20px 18px;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden}
+.case-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,var(--case-color),transparent);transform:translateX(-100%);transition:transform 0.5s}
+.case-card:hover::before{transform:translateX(100%)}
+.case-card:hover{transform:translateY(-4px);border-color:var(--case-color);box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.case-card.completed{border-color:rgba(0,255,136,0.3)}
+.case-card.completed::after{content:'✓';position:absolute;top:10px;right:14px;color:#00ff88;font-size:16px;font-weight:bold}
+.case-card .case-number{font-size:11px;color:rgba(255,255,255,0.3);letter-spacing:2px;margin-bottom:4px}
+.case-card .case-title{font-size:18px;font-weight:bold;color:var(--case-color);margin-bottom:6px}
+.case-card .case-desc{font-size:12px;color:rgba(255,255,255,0.5);line-height:1.5}
+.case-card .case-status{font-size:10px;color:rgba(255,255,255,0.3);margin-top:10px;display:inline-block;padding:2px 10px;border-radius:10px;background:rgba(255,255,255,0.05)}
+.case-card .case-status.done{color:#00ff88;border:1px solid rgba(0,255,136,0.2)}
+.case-card .case-status.locked{color:rgba(255,255,255,0.2)}
+.case-card .case-status.active{color:#00ffff;border:1px solid rgba(0,255,255,0.2);animation:statusPulse 1.5s ease-in-out infinite}
+@keyframes statusPulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* 案件颜色 */
+.case-card[data-case="1"]{--case-color:#00ffff}
+.case-card[data-case="2"]{--case-color:#b8b8ff}
+.case-card[data-case="3"]{--case-color:#ffcc66}
+.case-card[data-case="4"]{--case-color:#66ccff}
+.case-card[data-case="5"]{--case-color:#ffd700}
+
+/* 底部按钮 */
+#bottomActions{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.btn{padding:14px 40px;background:linear-gradient(135deg,rgba(255,255,255,0.05),transparent);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.6);font-family:inherit;font-size:14px;cursor:pointer;border-radius:10px;letter-spacing:2px;transition:all 0.3s}
+.btn:hover{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.3);color:#fff;transform:translateY(-2px)}
+.btn.primary{background:linear-gradient(135deg,rgba(0,255,255,0.1),rgba(255,0,255,0.05));border-color:#00ffff;color:#00ffff}
+.btn.primary:hover{background:rgba(0,255,255,0.15);box-shadow:0 0 30px rgba(0,255,255,0.2)}
+.btn.danger{border-color:rgba(255,0,0,0.3);color:rgba(255,0,0,0.5)}
+.btn.danger:hover{background:rgba(255,0,0,0.1);border-color:rgba(255,0,0,0.5);color:#ff4444}
+.btn.gold{background:linear-gradient(135deg,rgba(255,215,0,0.1),rgba(255,200,100,0.05));border-color:#ffd700;color:#ffd700}
+.btn.gold:hover{background:rgba(255,215,0,0.15);box-shadow:0 0 30px rgba(255,215,0,0.2)}
+
+/* 结局弹窗 */
+#endingModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);justify-content:center;align-items:center;padding:30px;z-index:100;backdrop-filter:blur(10px)}
+#endingModal.active{display:flex;animation:fadeIn 0.6s ease}
+@keyframes fadeIn{0%{opacity:0;transform:scale(0.95)}100%{opacity:1;transform:scale(1)}}
+#endingContent{max-width:700px;width:100%;background:linear-gradient(180deg,#0d0d1a,#0a0a0f);border:1px solid rgba(255,215,0,0.3);border-radius:20px;padding:40px;box-shadow:0 0 60px rgba(255,215,0,0.1);text-align:center;max-height:90vh;overflow-y:auto}
+#endingContent .ending-icon{font-size:64px;margin-bottom:10px}
+#endingContent .ending-title{font-size:32px;color:#ffd700;margin-bottom:8px;text-shadow:0 0 30px rgba(255,215,0,0.3)}
+#endingContent .ending-sub{font-size:14px;color:rgba(255,255,255,0.4);margin-bottom:20px}
+#endingContent .ending-story{font-size:15px;line-height:2;color:rgba(255,255,255,0.8);text-align:left;padding:20px;background:rgba(255,255,255,0.03);border-radius:12px;border:1px solid rgba(255,255,255,0.05);margin-bottom:20px}
+#endingContent .ending-story .highlight{color:#ffd700}
+#endingContent .ending-story .highlight-cyan{color:#00ffff}
+#endingContent .ending-story .highlight-purple{color:#b8b8ff}
+#endingContent .ending-story .highlight-gold{color:#ffcc66}
+#endingContent .ending-story .highlight-blue{color:#66ccff}
+#endingContent .ending-credits{font-size:12px;color:rgba(255,255,255,0.3);line-height:1.8}
+#endingContent .ending-credits span{color:rgba(255,255,255,0.6)}
+#endingClose{width:100%;padding:14px;background:linear-gradient(135deg,rgba(255,215,0,0.1),transparent);border:1px solid #ffd700;color:#ffd700;font-family:inherit;font-size:16px;cursor:pointer;border-radius:10px;transition:all 0.3s;margin-top:10px}
+#endingClose:hover{background:rgba(255,215,0,0.15);box-shadow:0 0 30px rgba(255,215,0,0.2)}
+
+/* 重置确认弹窗 */
+#resetModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;padding:30px;z-index:110;backdrop-filter:blur(5px)}
+#resetModal.active{display:flex}
+#resetContent{max-width:400px;width:100%;background:#0d0d1a;border:1px solid rgba(255,0,0,0.3);border-radius:16px;padding:30px;text-align:center}
+#resetContent h3{color:#ff4444;margin-bottom:10px}
+#resetContent p{color:rgba(255,255,255,0.6);font-size:14px;line-height:1.6;margin-bottom:20px}
+#resetActions{display:flex;gap:12px;justify-content:center}
+#resetActions button{padding:10px 30px;font-family:inherit;font-size:14px;cursor:pointer;border-radius:8px;transition:all 0.3s}
+#resetActions .cancel{background:none;border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.5)}
+#resetActions .cancel:hover{background:rgba(255,255,255,0.05);color:#fff}
+#resetActions .confirm{background:rgba(255,0,0,0.1);border:1px solid rgba(255,0,0,0.4);color:#ff4444}
+#resetActions .confirm:hover{background:rgba(255,0,0,0.2);box-shadow:0 0 20px rgba(255,0,0,0.2)}
+
+/* 响应式 */
+@media(max-width:600px){
+  #header h1{font-size:30px;letter-spacing:3px}
+  #caseGrid{grid-template-columns:1fr 1fr;gap:10px}
+  .case-card{padding:14px 12px}
+  .case-card .case-title{font-size:15px}
+  .case-card .case-desc{font-size:11px}
+  .btn{padding:10px 20px;font-size:12px}
+  #endingContent{padding:25px}
+  #endingContent .ending-title{font-size:24px}
+  #endingContent .ending-story{font-size:13px;padding:14px}
+  #progressWrap{padding:12px 15px}
 }
-#title{
-  font-size:48px;
-  color:#00ffff;
-  text-shadow:0 0 20px rgba(0,255,255,0.8);
-  letter-spacing:8px;
-}
-#subtitle{
-  font-size:16px;
-  color:rgba(255,255,255,0.4);
-  margin-top:10px;
-}
-#grid{
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:center;
-  gap:20px;
-  padding:20px;
-  max-width:900px;
-  margin:0 auto;
-}
-.card{
-  width:160px;
-  height:200px;
-  border:1px solid rgba(0,255,255,0.3);
-  border-radius:8px;
-  background:rgba(0,255,255,0.03);
-  cursor:pointer;
-  transition:all 0.3s;
-  text-align:center;
-  padding:15px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-}
-.card:hover{
-  border-color:#00ffff;
-  background:rgba(0,255,255,0.08);
-  box-shadow:0 0 20px rgba(0,255,255,0.2);
-  transform:translateY(-3px);
-}
-.card-icon{
-  font-size:36px;
-  margin-bottom:10px;
-}
-.card-num{
-  font-size:24px;
-  color:#00ffff;
-  font-weight:bold;
-}
-.card-title{
-  font-size:12px;
-  color:rgba(255,255,255,0.7);
-  margin-top:5px;
-}
-.card-desc{
-  font-size:10px;
-  color:rgba(255,255,255,0.4);
-  margin-top:8px;
-  line-height:1.4;
-}
-#footer{
-  padding:30px;
-  text-align:center;
-}
-#footer button{
-  margin:0 15px;
-  padding:10px 25px;
-  background:none;
-  border:1px solid rgba(0,255,255,0.5);
-  color:#00ffff;
-  font-family:'Courier New',monospace;
-  cursor:pointer;
-  transition:all 0.3s;
-}
-#footer button:hover{
-  background:rgba(0,255,255,0.1);
-  box-shadow:0 0 15px rgba(0,255,255,0.3);
-}
-#backBtn{
-  position:absolute;
-  top:20px;
-  left:20px;
-  padding:8px 16px;
-  background:none;
-  border:1px solid rgba(255,255,255,0.3);
-  color:rgba(255,255,255,0.6);
-  font-family:'Courier New',monospace;
-  cursor:pointer;
-  font-size:12px;
-}
-#backBtn:hover{
-  color:#ffffff;
-  border-color:#ffffff;
+@media(max-width:400px){
+  #caseGrid{grid-template-columns:1fr}
 }
 </style>
 </head>
 <body>
-<button id="backBtn" onclick="location.href='index.html'">返回</button>
-<div id="header">
-  <div id="title">零号档案</div>
-  <div id="subtitle">ZERO FILES · 悬案调查</div>
+<div id="particles"></div>
+
+<div id="mainContainer">
+  <!-- 标题 -->
+  <div id="header">
+    <h1>零号档案</h1>
+    <div class="subtitle">— <span>✦</span> 案件档案室 <span>✦</span> —</div>
+  </div>
+
+  <!-- 进度 -->
+  <div id="progressWrap">
+    <div class="progress-label">
+      <span>调查进度</span>
+      <span id="progressPercent">0%</span>
+    </div>
+    <div id="progressBar"><div id="progressFill"></div></div>
+    <div id="progressText">已完成 0 / 5 个案件</div>
+  </div>
+
+  <!-- 案件列表 -->
+  <div id="caseGrid">
+    <div class="case-card" data-case="1" onclick="openCase(1)">
+      <div class="case-number">CASE 01</div>
+      <div class="case-title">零时循环</div>
+      <div class="case-desc">宿舍楼的无限循环，寻找那个"不该存在"的人。</div>
+      <div class="case-status" id="status1">未开始</div>
+    </div>
+    <div class="case-card" data-case="2" onclick="openCase(2)">
+      <div class="case-number">CASE 02</div>
+      <div class="case-title">雾隐旅馆</div>
+      <div class="case-desc">深山旅馆的失踪之谜，大雾中隐藏着什么？</div>
+      <div class="case-status" id="status2">未开始</div>
+    </div>
+    <div class="case-card" data-case="3" onclick="openCase(3)">
+      <div class="case-number">CASE 03</div>
+      <div class="case-title">书页迷局</div>
+      <div class="case-desc">图书馆命案，"书中自有杀人刀"的真相。</div>
+      <div class="case-status" id="status3">未开始</div>
+    </div>
+    <div class="case-card" data-case="4" onclick="openCase(4)">
+      <div class="case-number">CASE 04</div>
+      <div class="case-title">午夜病房</div>
+      <div class="case-desc">废弃医院的医疗事故，手术室的灯为何亮着？</div>
+      <div class="case-status" id="status4">未开始</div>
+    </div>
+    <div class="case-card" data-case="5" onclick="openCase(5)">
+      <div class="case-number">CASE 05</div>
+      <div class="case-title">魅影剧院</div>
+      <div class="case-desc">永不落幕的演出，七十年前的秘密。</div>
+      <div class="case-status" id="status5">未开始</div>
+    </div>
+  </div>
+
+  <!-- 底部按钮 -->
+  <div id="bottomActions">
+    <button class="btn gold" onclick="checkAllComplete()">🔍 调查全部案件</button>
+    <button class="btn danger" onclick="showResetModal()">🗑️ 重置进度</button>
+  </div>
 </div>
-<div id="grid">
-  <div class="card" onclick="location.href='case01.html'">
-    <div class="card-icon">⏰</div>
-    <div class="card-num">01</div>
-    <div class="card-title">零时循环</div>
-    <div class="card-desc">凌晨两点的宿舍楼，时间永远停在这一刻</div>
-  </div>
-  <div class="card" onclick="location.href='case02.html'">
-    <div class="card-icon">🏨</div>
-    <div class="card-num">02</div>
-    <div class="card-title">雾隐旅馆</div>
-    <div class="card-desc">深山旅馆中，客人接连消失</div>
-  </div>
-  <div class="card" onclick="location.href='case03.html'">
-    <div class="card-icon">📚</div>
-    <div class="card-num">03</div>
-    <div class="card-title">书页迷局</div>
-    <div class="card-desc">图书馆密室中的离奇命案</div>
-  </div>
-  <div class="card" onclick="location.href='case04.html'">
-    <div class="card-icon">🏥</div>
-    <div class="card-num">04</div>
-    <div class="card-title">午夜病房</div>
-    <div class="card-desc">废弃医院的夜班怪谈</div>
-  </div>
-  <div class="card" onclick="location.href='case05.html'">
-    <div class="card-icon">🎭</div>
-    <div class="card-num">05</div>
-    <div class="card-title">魅影剧院</div>
-    <div class="card-desc">七十年前的演出，永不落幕</div>
+
+<!-- 大结局弹窗 -->
+<div id="endingModal">
+  <div id="endingContent">
+    <div class="ending-icon">📜</div>
+    <div class="ending-title">零号档案 · 真相</div>
+    <div class="ending-sub">— 所有案件已告破 —</div>
+    <div class="ending-story">
+      <p>你站在档案室的中央，五份卷宗在桌上依次排开。</p>
+      <br>
+      <p><span class="highlight-cyan">《零时循环》</span>——404宿舍的火灾，<span class="highlight-cyan">林晓</span>因嫉妒杀害了室友，用循环逃避了二十年的愧疚。</p>
+      <p><span class="highlight-purple">《雾隐旅馆》</span>——深山旅馆的老板娘，用旅客的生命维持着自己的永生，<span class="highlight-purple">张先生</span>的未婚妻就是其中之一。</p>
+      <p><span class="highlight-gold">《书页迷局》</span>——图书馆的古籍中藏着诅咒，<span class="highlight-gold">陈教授</span>用毒理学知识将谋杀伪装成超自然事件。</p>
+      <p><span class="highlight-blue">《午夜病房》</span>——废弃医院里，<span class="highlight-blue">王医生</span>伪造死亡证明，将病人活活饿死在病房中。</p>
+      <p><span class="highlight">《魅影剧院》</span>——七十年前的演出，<span class="highlight">导演</span>用黑暗仪式将女演员的灵魂永远困在舞台上。</p>
+      <br>
+      <p>你翻开最后一页，发现所有案件背后都指向同一个日期：<span style="color:#ff0000;font-weight:bold">1999年10月31日</span>。</p>
+      <br>
+      <p>那一天，一座精神病院发生了大火。五个病人——正是这些案件中的"凶手"——在那天晚上逃了出来。</p>
+      <p>他们不是正常人。他们是精神分裂症患者，各自活在自己编织的"故事"里。</p>
+      <p>而真正的死者，是那些被他们杀害的无辜者。</p>
+      <br>
+      <p style="color:#ff00ff;font-weight:bold;font-size:18px;">你一直在追踪的，不是一个凶手，而是五个。</p>
+      <p style="color:#ff00ff;font-weight:bold;font-size:18px;">他们早已死于那场大火，但他们的"故事"却永远留在了这个世界上。</p>
+      <br>
+      <p style="color:rgba(255,255,255,0.4);font-size:13px;">你合上档案，走出档案室。身后，五份卷宗静静地躺在桌上，等待着下一个调查员。</p>
+    </div>
+    <div class="ending-credits">
+      <span>✦</span> 零号档案 · 案件编号 001-005 <span>✦</span><br>
+      <span style="font-size:11px;">所有案件已归档 · 真相永不湮灭</span>
+    </div>
+    <button id="endingClose" onclick="closeEnding()">关 闭 档 案</button>
   </div>
 </div>
-<div id="footer">
-  <button onclick="location.href='guide.html'">游戏文档</button>
-  <button onclick="location.href='archive.html'">📁 档案馆</button>
+
+<!-- 重置确认弹窗 -->
+<div id="resetModal">
+  <div id="resetContent">
+    <h3>⚠️ 重置所有进度</h3>
+    <p>这将清除所有案件的完成记录。<br>确定要继续吗？</p>
+    <div id="resetActions">
+      <button class="cancel" onclick="closeResetModal()">取消</button>
+      <button class="confirm" onclick="resetAll()">确认重置</button>
+    </div>
+  </div>
 </div>
+
+<script>
+// ============ 案件完成状态 ============
+// 从 localStorage 读取状态
+function getCaseStatus(caseId) {
+  const key = 'case' + caseId + '_completed';
+  return localStorage.getItem(key) === 'true';
+}
+
+function setCaseStatus(caseId, completed) {
+  const key = 'case' + caseId + '_completed';
+  localStorage.setItem(key, completed ? 'true' : 'false');
+  updateUI();
+}
+
+function getCompletedCount() {
+  let count = 0;
+  for (let i = 1; i <= 5; i++) {
+    if (getCaseStatus(i)) count++;
+  }
+  return count;
+}
+
+// ============ 打开案件 ============
+function openCase(caseId) {
+  const files = {
+    1: 'case01.html',
+    2: 'case02.html',
+    3: 'case03.html',
+    4: 'case04.html',
+    5: 'case05.html'
+  };
+  // 记录当前打开的案件，以便返回时刷新状态
+  localStorage.setItem('returning_from_case', caseId);
+  window.location.href = files[caseId] || 'case01.html';
+}
+
+// ============ 更新UI ============
+function updateUI() {
+  const statusMap = {
+    1: 'status1',
+    2: 'status2',
+    3: 'status3',
+    4: 'status4',
+    5: 'status5'
+  };
+  
+  let completed = 0;
+  for (let i = 1; i <= 5; i++) {
+    const done = getCaseStatus(i);
+    if (done) completed++;
+    const statusEl = document.getElementById(statusMap[i]);
+    const card = document.querySelector(`.case-card[data-case="${i}"]`);
+    if (done) {
+      statusEl.textContent = '✅ 已告破';
+      statusEl.className = 'case-status done';
+      card.classList.add('completed');
+    } else {
+      statusEl.textContent = '⏳ 未开始';
+      statusEl.className = 'case-status active';
+      card.classList.remove('completed');
+    }
+  }
+  
+  // 更新进度
+  const percent = Math.round((completed / 5) * 100);
+  document.getElementById('progressPercent').textContent = percent + '%';
+  document.getElementById('progressFill').style.width = percent + '%';
+  document.getElementById('progressText').textContent = `已完成 ${completed} / 5 个案件`;
+}
+
+// ============ 检查是否全部完成 ============
+function checkAllComplete() {
+  const completed = getCompletedCount();
+  if (completed < 5) {
+    alert(`⚠️ 你还有 ${5 - completed} 个案件未完成。\n完成所有案件才能解锁真相档案。`);
+    return;
+  }
+  // 显示大结局
+  document.getElementById('endingModal').classList.add('active');
+}
+
+function closeEnding() {
+  document.getElementById('endingModal').classList.remove('active');
+}
+
+// ============ 重置功能 ============
+function showResetModal() {
+  document.getElementById('resetModal').classList.add('active');
+}
+
+function closeResetModal() {
+  document.getElementById('resetModal').classList.remove('active');
+}
+
+function resetAll() {
+  for (let i = 1; i <= 5; i++) {
+    localStorage.removeItem('case' + i + '_completed');
+    // 也清除存档数据
+    localStorage.removeItem('case0' + i + '_save');
+  }
+  closeResetModal();
+  updateUI();
+  alert('所有进度已重置。');
+}
+
+// ============ 从案件返回时自动检测完成状态 ============
+// 每个案件完成后，在结局画面调用 setCaseStatus(caseId, true)
+// 这里提供一个全局函数供案件调用
+window.markCaseComplete = function(caseId) {
+  setCaseStatus(caseId, true);
+};
+
+// 页面加载时检查是否从案件返回
+window.onload = function() {
+  updateUI();
+  
+  // 检查是否从案件页面返回，如果是则刷新状态
+  const returning = localStorage.getItem('returning_from_case');
+  if (returning) {
+    localStorage.removeItem('returning_from_case');
+    // 延迟一下确保案件页面已完成保存
+    setTimeout(updateUI, 300);
+  }
+};
+
+// 粒子系统
+function initParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (18 + Math.random() * 25) + 's';
+    p.style.animationDelay = Math.random() * 20 + 's';
+    p.style.width = (1 + Math.random() * 3) + 'px';
+    p.style.height = p.style.width;
+    const colors = ['#00ffff', '#ff00ff', '#b8b8ff', '#66ccff', '#ffd700'];
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.opacity = 0.1 + Math.random() * 0.2;
+    container.appendChild(p);
+  }
+}
+initParticles();
+</script>
 </body>
 </html>
